@@ -1,0 +1,78 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: test-management-backend
+    ports:
+      - "8081:8080"
+    environment:
+      - PORT=8080
+      - DB_PATH=/app/data/test_results.db
+    volumes:
+      # Persist database
+      - backend-data:/app/data
+    networks:
+      - test-management-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  grafana:
+    build:
+      context: ./grafana
+      dockerfile: Dockerfile
+    container_name: test-management-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=frser-sqlite-datasource
+    volumes:
+      # Mount backend database directory (read-only) to a subdirectory
+      # Backend stores DB at /app/data/test_results.db
+      # Grafana will access it at /var/lib/grafana/db/test_results.db
+      - backend-data:/var/lib/grafana/db:ro
+      # Persist Grafana data (dashboards, config, etc.)
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - test-management-network
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  streamer:
+    build:
+      context: ./streamer
+      dockerfile: Dockerfile
+    container_name: test-management-streamer
+    volumes:
+      # Mount test results directory
+      - ./mock-project/backend/go:/tests:ro
+      # Share data with backend
+      - backend-data:/data
+    networks:
+      - test-management-network
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Don't start automatically - run manually when needed
+    profiles:
+      - manual
+
+volumes:
+  backend-data:
+    driver: local
+  grafana-storage:
+    driver: local
+
+networks:
+  test-management-network:
+    driver: bridge
+

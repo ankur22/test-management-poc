@@ -1,0 +1,38 @@
+package main
+
+import "time"
+
+// GoTestEvent represents a single line from go test -json output
+type GoTestEvent struct {
+	Time    time.Time `json:"Time"`
+	Action  string    `json:"Action"`
+	Package string    `json:"Package"`
+	Test    string    `json:"Test,omitempty"`
+	Elapsed float64   `json:"Elapsed,omitempty"`
+	Output  string    `json:"Output,omitempty"`
+}
+
+// NormalizedTestRun represents the normalized test result schema
+// Aligned with backend/models.go
+type NormalizedTestRun struct {
+	ID            string    `json:"id"`
+	Project       string    `json:"project"`
+	TestSuite     string    `json:"test_suite"`
+	TestType      string    `json:"test_type"`
+	Tool          string    `json:"tool"`
+	Status        string    `json:"status"`
+	StartTime     time.Time `json:"start_time"`
+	EndTime       time.Time `json:"end_time"`
+	Duration      int64     `json:"duration_ms"`
+	Tests         []Test    `json:"tests"`
+	GitHubIssueID string    `json:"github_issue_id,omitempty"`
+	PipelineRunID string    `json:"pipeline_run_id,omitempty"`
+}
+
+// Test represents an individual test case result
+type Test struct {
+	Name     string `json:"name"`
+	Status   string `json:"status"`
+	Duration int64  `json:"duration_ms"`
+	Error    string `json:"error,omitempty"`
+}

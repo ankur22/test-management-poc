@@ -1,0 +1,12 @@
+apiVersion: 1
+
+datasources:
+  - name: SQLite
+    type: frser-sqlite-datasource
+    access: proxy
+    isDefault: true
+    jsonData:
+      path: /var/lib/grafana/db/test_results.db
+    editable: true
+    uid: sqlite
+    # Note: Database file is mounted from backend-data volume at /var/lib/grafana/db/
