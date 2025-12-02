@@ -1,0 +1,85 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"log"
+	"net"
+	"net/url"
+	"os"
+	"time"
+)
+
+func main() {
+	var (
+		filePath      = flag.String("file", "", "Path to Go test JSON output file (required)")
+		backendURL    = flag.String("backend-url", "http://localhost:8081", "Backend API URL")
+		project       = flag.String("project", "", "Project name (default: 'default')")
+		testType      = flag.String("test-type", "unit", "Test type: unit, integration, load, browser")
+		githubIssueID = flag.String("github-issue-id", "", "GitHub issue ID (optional)")
+		pipelineRunID = flag.String("pipeline-run-id", "", "Pipeline run ID (optional)")
+	)
+	flag.Parse()
+
+	if *filePath == "" {
+		fmt.Fprintf(os.Stderr, "Error: --file is required\n")
+		flag.Usage()
+		os.Exit(1)
+	}
+
+	// Validate backend URL
+	if _, err := url.Parse(*backendURL); err != nil {
+		log.Fatalf("Invalid backend URL: %v", err)
+	}
+
+	// Check if backend is reachable
+	if err := checkBackendReachable(*backendURL); err != nil {
+		log.Printf("Warning: Backend may not be reachable: %v", err)
+	}
+
+	// Read Go test JSON events
+	events, err := ReadGoTestJSON(*filePath)
+	if err != nil {
+		log.Fatalf("Failed to read test results: %v", err)
+	}
+
+	fmt.Printf("Read %d test events from %s\n", len(events), *filePath)
+
+	// Normalize test results (normalization happens in client for extensibility)
+	normalized, err := NormalizeGoTestResults(events, *project, *testType, *githubIssueID, *pipelineRunID)
+	if err != nil {
+		log.Fatalf("Failed to normalize test results: %v", err)
+	}
+
+	fmt.Printf("Normalized test run: %s\n", normalized.ID)
+	fmt.Printf("  Test Suite: %s\n", normalized.TestSuite)
+	fmt.Printf("  Status: %s\n", normalized.Status)
+	fmt.Printf("  Tests: %d\n", len(normalized.Tests))
+
+	// Send normalized results to backend
+	if err := SendToBackend(normalized, *backendURL); err != nil {
+		log.Fatalf("Failed to send to backend: %v", err)
+	}
+
+	fmt.Printf("Successfully sent test results to %s/test-results\n", *backendURL)
+}
+
+// checkBackendReachable checks if backend is reachable (basic connectivity check)
+func checkBackendReachable(backendURL string) error {
+	parsedURL, err := url.Parse(backendURL)
+	if err != nil {
+		return err
+	}
+
+	host := parsedURL.Host
+	if host == "" {
+		host = parsedURL.Path
+	}
+
+	conn, err := net.DialTimeout("tcp", host, 2*time.Second)
+	if err != nil {
+		return err
+	}
+	conn.Close()
+	return nil
+}

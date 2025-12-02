@@ -1,0 +1,31 @@
+services:
+  grafana:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: test-management-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=frser-sqlite-datasource
+    volumes:
+      # Mount backend database (adjust path to your backend DB location)
+      # Default backend DB path: backend/test_results.db
+      - ../backend/test_results.db:/var/lib/grafana/data/test_results.db:ro
+      # Optional: Persist Grafana data (dashboards, users, etc.)
+      - grafana-storage:/var/lib/grafana
+    # Note: Ensure backend has created the database before starting Grafana
+    # Or create database manually: touch ../backend/test_results.db
+    networks:
+      - test-management-network
+    restart: unless-stopped
+
+volumes:
+  grafana-storage:
+
+networks:
+  test-management-network:
+    driver: bridge
+
