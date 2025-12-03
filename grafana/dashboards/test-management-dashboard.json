@@ -163,6 +163,30 @@
                 "value": 200
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tool"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "test_type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
           }
         ]
       },
@@ -200,11 +224,11 @@
           },
           "editorMode": "code",
           "format": "table",
-          "queryText": "SELECT\ntest_suite,\nCOUNT(*) as total_runs,\nSUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\nSUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\nSUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\nROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\ndatetime(MAX(created_at)) as last_run,\nMAX(status) as latest_status\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\nGROUP BY test_suite\nORDER BY last_run DESC;",
+          "queryText": "SELECT\ntest_suite,\ntool,\ntest_type,\nCOUNT(*) as total_runs,\nSUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\nSUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\nSUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\nROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\ndatetime(MAX(created_at)) as last_run,\nMAX(status) as latest_status\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\n  AND ('$tool' = '*' OR tool = '$tool')\n  AND ('$test_type' = '*' OR test_type = '$test_type')\n  AND ('$test_suite' = '*' OR test_suite = '$test_suite')\nGROUP BY test_suite, tool, test_type\nORDER BY last_run DESC;",
           "queryType": "table",
           "rawQuery": true,
-          "rawQueryText": "SELECT\ntest_suite,\nCOUNT(*) as total_runs,\nSUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\nSUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\nSUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\nROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\ndatetime(MAX(created_at)) as last_run,\nMAX(status) as latest_status\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\nGROUP BY test_suite\nORDER BY last_run DESC;",
-          "rawSql": "SELECT \n  test_suite,\n  COUNT(*) as total_runs,\n  SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\n  SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\n  SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\n  ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\n  datetime(MAX(created_at)) as last_run,\n  MAX(status) as latest_status\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\nGROUP BY test_suite\nORDER BY last_run DESC",
+          "rawQueryText": "SELECT\ntest_suite,\ntool,\ntest_type,\nCOUNT(*) as total_runs,\nSUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\nSUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\nSUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\nROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\ndatetime(MAX(created_at)) as last_run,\nMAX(status) as latest_status\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\n  AND ('$tool' = '*' OR tool = '$tool')\n  AND ('$test_type' = '*' OR test_type = '$test_type')\n  AND ('$test_suite' = '*' OR test_suite = '$test_suite')\nGROUP BY test_suite, tool, test_type\nORDER BY last_run DESC;",
+          "rawSql": "SELECT \n  test_suite,\n  tool,\n  test_type,\n  COUNT(*) as total_runs,\n  SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\n  SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\n  SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\n  ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\n  datetime(MAX(created_at)) as last_run,\n  MAX(status) as latest_status\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\n  AND (CASE WHEN '$tool' = '$__all' THEN 1 ELSE CASE WHEN tool = '$tool' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$test_type' = '$__all' THEN 1 ELSE CASE WHEN test_type = '$test_type' THEN 1 ELSE 0 END END = 1)\nGROUP BY test_suite, tool, test_type\nORDER BY last_run DESC",
           "refId": "A",
           "timeColumns": [
             "time",
@@ -224,7 +248,68 @@
     "qa"
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT tool FROM test_runs ORDER BY tool",
+        "includeAll": true,
+        "label": "Tool",
+        "name": "tool",
+        "options": [],
+        "query": "SELECT DISTINCT tool FROM test_runs ORDER BY tool",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT test_type FROM test_runs ORDER BY test_type",
+        "includeAll": true,
+        "label": "Test Type",
+        "name": "test_type",
+        "options": [],
+        "query": "SELECT DISTINCT test_type FROM test_runs ORDER BY test_type",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT test_suite FROM test_runs ORDER BY test_suite",
+        "includeAll": true,
+        "label": "Test Suite",
+        "name": "test_suite",
+        "options": [],
+        "query": "SELECT DISTINCT test_suite FROM test_runs ORDER BY test_suite",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      }
+    ]
   },
   "time": {
     "from": "now-30d",
