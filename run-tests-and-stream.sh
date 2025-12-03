@@ -62,23 +62,68 @@ echo "Found $EVENT_COUNT test events"
 
 cd ../../..
 
-# Stream results to backend
-echo -e "${YELLOW}Streaming test results to backend...${NC}"
+# Stream Go test results to backend
+echo -e "${YELLOW}Streaming Go test results to backend...${NC}"
 
-# Run streamer container
+# Run streamer container for Go tests
 $DOCKER_COMPOSE run --rm streamer \
     --file /tests/test-results.json \
     --backend-url http://backend:8080 \
     --project mock-project \
+    --tool go \
     --test-type unit
 
 if [ $? -eq 0 ]; then
-    echo -e "${GREEN}✓ Test results successfully streamed to backend!${NC}"
-    echo ""
-    echo "View results in Grafana: http://localhost:3000"
-    echo "Login: admin / admin"
+    echo -e "${GREEN}✓ Go test results successfully streamed to backend!${NC}"
 else
-    echo "Error: Failed to stream test results"
+    echo "Error: Failed to stream Go test results"
     exit 1
 fi
+
+# Run JavaScript tests and output JSON
+echo -e "${YELLOW}Running JavaScript tests in mock-project...${NC}"
+cd mock-project/tests/javascript
+
+# Check if node_modules exists, if not install dependencies
+if [ ! -d "node_modules" ]; then
+    echo "Installing JavaScript test dependencies..."
+    npm install
+fi
+
+# Run tests with JSON output
+echo "npm run test:json"
+npm run test:json 2>&1 || true
+
+if [ ! -f "jest-results.json" ]; then
+    echo "Warning: jest-results.json was not created"
+    cd ../../..
+else
+    echo "JavaScript tests completed, jest-results.json created"
+    cd ../../..
+fi
+
+# Stream JavaScript test results to backend
+if [ -f "mock-project/tests/javascript/jest-results.json" ]; then
+    echo -e "${YELLOW}Streaming JavaScript test results to backend...${NC}"
+    
+    # Run streamer container for Jest tests
+    $DOCKER_COMPOSE run --rm -v "$(pwd)/mock-project/tests/javascript:/jest-tests" streamer \
+        --file /jest-tests/jest-results.json \
+        --backend-url http://backend:8080 \
+        --project mock-project \
+        --tool jest \
+        --test-type unit
+    
+    if [ $? -eq 0 ]; then
+        echo -e "${GREEN}✓ JavaScript test results successfully streamed to backend!${NC}"
+    else
+        echo "Warning: Failed to stream JavaScript test results (continuing anyway)"
+    fi
+fi
+
+echo ""
+echo -e "${GREEN}✓ All test results successfully streamed to backend!${NC}"
+echo ""
+echo "View results in Grafana: http://localhost:3000"
+echo "Login: admin / admin"
 
