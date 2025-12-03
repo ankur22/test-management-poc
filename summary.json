@@ -1,0 +1,254 @@
+{
+    "config": {
+        "duration": 5.652978,
+        "execution": "local",
+        "script": "import { browser } from 'k6/browser'\nimport { Gauge } from 'k6/metrics';\n\nconst testSuiteName = new Gauge('testsuite_name_quickpizza');\nconst testName = new Gauge('testname_click_pizza_please');\nconst testType = new Gauge('testtype_frontend');\nconst startTime = new Gauge('start_time');\nconst endTime = new Gauge('end_time');\nconst pass = new Gauge('pass');\nconst fail = new Gauge('fail');\n\nexport const options = {\n  scenarios: {\n    ui: {\n      executor: 'shared-iterations',\n      options: {\n        browser: {\n          type: 'chromium',\n        },\n      },\n    },\n  },\n}\n\n// export function handleSummary(data) {\n//   return {\n//     'summary.json': JSON.stringify(data),\n//   };\n// }\n\nexport default async function () {\n  testSuiteName.add(true);\n  testName.add(true);\n  testType.add(true);\n  startTime.add(Date.now());\n\n  try {\n    const page = await browser.newPage()\n\n    await page.goto('https://quickpizza.grafana.com/')\n\n    await page.locator('button[name=\"pizza-please\"]').click();\n\n    await page.waitForTimeout(2000);\n\n    await page.close();\n\n    pass.add(true);\n  } catch (error) {\n    fail.add(true);\n  } finally {\n    endTime.add(Date.now());\n  }\n}"
+    },
+    "metadata": {
+        "generated_at": "2025-12-03T11:11:46.051889Z",
+        "k6_version": "1.4.1"
+    },
+    "results": {
+        "checks": {
+            "metrics": [],
+            "results": []
+        },
+        "metrics": [
+            {
+                "contains": "default",
+                "name": "vus_max",
+                "type": "gauge",
+                "values": {
+                    "max": 1,
+                    "min": 1,
+                    "value": 1
+                }
+            },
+            {
+                "contains": "default",
+                "name": "vus",
+                "type": "gauge",
+                "values": {
+                    "max": 1,
+                    "min": 1,
+                    "value": 1
+                }
+            },
+            {
+                "contains": "time",
+                "name": "iteration_duration",
+                "type": "trend",
+                "values": {
+                    "avg": 4851.82475,
+                    "max": 4851.82475,
+                    "med": 4851.82475,
+                    "min": 4851.82475,
+                    "p90": 4851.82475,
+                    "p95": 4851.82475
+                }
+            },
+            {
+                "contains": "default",
+                "name": "iterations",
+                "type": "counter",
+                "values": {
+                    "count": 1
+                }
+            },
+            {
+                "contains": "data",
+                "name": "data_received",
+                "type": "counter",
+                "values": {
+                    "count": 0
+                }
+            },
+            {
+                "contains": "data",
+                "name": "data_sent",
+                "type": "counter",
+                "values": {
+                    "count": 0
+                }
+            },
+            {
+                "contains": "default",
+                "name": "browser_http_req_failed",
+                "type": "rate",
+                "values": {
+                    "matches": 0,
+                    "rate": 0,
+                    "total": 25
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_http_req_duration",
+                "type": "trend",
+                "values": {
+                    "avg": 384.34772000000004,
+                    "max": 1427.168,
+                    "med": 362.851,
+                    "min": 118.316,
+                    "p90": 502.8646,
+                    "p95": 589.531
+                }
+            },
+            {
+                "contains": "data",
+                "name": "browser_data_received",
+                "type": "counter",
+                "values": {
+                    "count": 338560
+                }
+            },
+            {
+                "contains": "data",
+                "name": "browser_data_sent",
+                "type": "counter",
+                "values": {
+                    "count": 7125
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_inp",
+                "type": "trend",
+                "values": {
+                    "avg": 8,
+                    "max": 8,
+                    "med": 8,
+                    "min": 8,
+                    "p90": 8,
+                    "p95": 8
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_lcp",
+                "type": "trend",
+                "values": {
+                    "avg": 2376,
+                    "max": 2376,
+                    "med": 2376,
+                    "min": 2376,
+                    "p90": 2376,
+                    "p95": 2376
+                }
+            },
+            {
+                "contains": "default",
+                "name": "browser_web_vital_cls",
+                "type": "trend",
+                "values": {
+                    "avg": 0,
+                    "max": 0,
+                    "med": 0,
+                    "min": 0,
+                    "p90": 0,
+                    "p95": 0
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_fid",
+                "type": "trend",
+                "values": {
+                    "avg": 0.5999999940395355,
+                    "max": 0.5999999940395355,
+                    "med": 0.5999999940395355,
+                    "min": 0.5999999940395355,
+                    "p90": 0.5999999940395355,
+                    "p95": 0.5999999940395355
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_ttfb",
+                "type": "trend",
+                "values": {
+                    "avg": 1426.0999999940395,
+                    "max": 1426.0999999940395,
+                    "med": 1426.0999999940395,
+                    "min": 1426.0999999940395,
+                    "p90": 1426.0999999940395,
+                    "p95": 1426.0999999940395
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_fcp",
+                "type": "trend",
+                "values": {
+                    "avg": 2376,
+                    "max": 2376,
+                    "med": 2376,
+                    "min": 2376,
+                    "p90": 2376,
+                    "p95": 2376
+                }
+            },
+            {
+                "contains": "default",
+                "name": "testsuite_name_quickpizza",
+                "type": "gauge",
+                "values": {
+                    "max": 1,
+                    "min": 1,
+                    "value": 1
+                }
+            },
+            {
+                "contains": "default",
+                "name": "testname_click_pizza_please",
+                "type": "gauge",
+                "values": {
+                    "max": 1,
+                    "min": 1,
+                    "value": 1
+                }
+            },
+            {
+                "contains": "default",
+                "name": "testtype_frontend",
+                "type": "gauge",
+                "values": {
+                    "max": 1,
+                    "min": 1,
+                    "value": 1
+                }
+            },
+            {
+                "contains": "default",
+                "name": "start_time",
+                "type": "gauge",
+                "values": {
+                    "max": 1764760301118,
+                    "min": 1764760301118,
+                    "value": 1764760301118
+                }
+            },
+            {
+                "contains": "default",
+                "name": "end_time",
+                "type": "gauge",
+                "values": {
+                    "max": 1764760305968,
+                    "min": 1764760305968,
+                    "value": 1764760305968
+                }
+            },
+            {
+                "contains": "default",
+                "name": "pass",
+                "type": "gauge",
+                "values": {
+                    "max": 1,
+                    "min": 1,
+                    "value": 1
+                }
+            }
+        ]
+    },
+    "version": "1.0.0"
+}
