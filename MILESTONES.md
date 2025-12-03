@@ -220,7 +220,7 @@ go test -json ./mock-project/backend/go/... > test-results.json
 ---
 
 ## Milestone 2: Multiple Test Types - JavaScript, k6 Browser, and k6 Load Tests 🎯
-**Status:** Not Started  
+**Status:** ✅ Completed  
 **Goal:** Extend the system to handle JavaScript tests, k6 browser tests, and k6 load tests - proving extensibility
 
 ### Why This Milestone?
@@ -396,46 +396,232 @@ This proves the system's extensibility - the normalization logic in the streamin
 ## Milestone 2 Success Criteria
 
 **Definition of Done:**
-- [ ] JavaScript tests exist and can be run
-- [ ] k6 browser test script exists and can be run
-- [ ] k6 load test script exists and can be run
-- [ ] Streamer can normalize all three new test types
-- [ ] All test results appear in Grafana dashboard
-- [ ] End-to-end flow works: `run tests → output JSON → streamer → backend → grafana`
+- [x] JavaScript tests exist and can be run
+- [x] k6 browser test script exists and can be run
+- [x] k6 load test script exists and can be run
+- [x] Streamer can normalize all three new test types
+- [x] All test results appear in Grafana dashboard
+- [x] End-to-end flow works: `run tests → output JSON → streamer → backend → grafana`
 
 **Manual Test Flow:**
 1. Run JavaScript tests: `npm test -- --json > jest-results.json`
 2. Stream Jest results: `./streamer --file jest-results.json --backend-url http://localhost:8081 --tool jest --test-type unit`
-3. Run k6 browser test: `k6 run --browser --out json=k6-browser-results.json tests/k6/browser/test.js`
-4. Stream k6 browser results: `./streamer --file k6-browser-results.json --backend-url http://localhost:8081 --tool k6-browser --test-type browser`
-5. Run k6 load test: `k6 run --out json=k6-load-results.json tests/k6/load/test.js`
-6. Stream k6 load results: `./streamer --file k6-load-results.json --backend-url http://localhost:8081 --tool k6 --test-type load`
+3. Run k6 browser test: `k6 run --summary-export=summary.json --new-machine-readable-summary=true tests/k6/browser/test.js`
+4. Stream k6 browser results: `./streamer --file summary.json --backend-url http://localhost:8081 --tool k6-browser`
+5. Run k6 load test: `k6 run --summary-export=summary.json --new-machine-readable-summary=true tests/k6/load/test.js`
+6. Stream k6 load results: `./streamer --file summary.json --backend-url http://localhost:8081 --tool k6`
 7. Verify in Grafana: All test types visible in dashboard
 
 ---
 
-## Future Milestones (Out of Scope for Milestone 2)
+## Milestone 3: CI/CD Integration 🎯
+**Status:** Not Started  
+**Goal:** Automate test execution and result streaming through GitHub Actions workflows
 
-### Milestone 3: CI/CD Integration
-- GitHub Actions workflows
-- Automated test execution
-- Pipeline run linking
+### Why This Milestone?
+This automates the test execution and result streaming process, making it part of the development workflow. It proves the system works in a real CI/CD environment and enables automatic test result collection on every code change.
 
-### Milestone 4: Additional Test Types
-- Java tests
-- Python pytest tests
-- Other frameworks
+### Scope: Basic CI/CD Integration
+- ✅ GitHub Actions workflows for each test type (Go, Jest, k6 load, k6 browser)
+- ✅ Automated test execution on push/PR
+- ✅ Automatic result streaming to backend
+- ✅ Pipeline run ID tracking in test results
+- ✅ Basic workflow status reporting
 
-### Milestone 5: GitHub Issue Integration
-- Read GitHub issues
-- Link issues to test results
-- Navigate from dashboard to issues
+### Out of Scope (Deferred)
+- ❌ Complex workflow orchestration (simple parallel execution is fine)
+- ❌ Workflow dependencies/chaining (can run independently)
+- ❌ Artifact storage/retention policies
+- ❌ Workflow notifications/alerts
+- ❌ Multi-branch strategies (main/master branch focus)
+- ❌ Workflow optimization/caching
 
-### Milestone 6: Advanced Reporting
-- Historical trends
-- Test flakiness detection
-- Performance metrics
-- Custom dashboards
+---
+
+## Milestone 3 Breakdown
+
+### 3.1 GitHub Actions Workflow Setup
+**Agent:** `@github-actions-agent`  
+**Why:** Need to automate test execution and result streaming in CI/CD  
+**Deliverables:**
+- [ ] GitHub Actions workflow files in `.github/workflows/`
+- [ ] Workflow for Go tests
+- [ ] Workflow for JavaScript tests
+- [ ] Workflow for k6 load tests
+- [ ] Workflow for k6 browser tests
+- [ ] Basic workflow structure with:
+  - [ ] Checkout code
+  - [ ] Setup test environment (Go, Node.js, k6)
+  - [ ] Run tests and capture output
+  - [ ] Stream results to backend
+  - [ ] Handle failures gracefully
+
+**Workflow Structure:**
+```yaml
+name: Go Tests
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Setup Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.21'
+      - name: Run tests
+        run: go test -json ./mock-project/backend/go/... > test-results.json
+      - name: Stream results
+        run: |
+          # Stream results to backend
+          # Include pipeline run ID
+```
+
+**Acceptance Criteria:**
+- Workflows exist for all test types
+- Workflows run on push/PR to main/master
+- Tests execute successfully in CI environment
+- Results are streamed to backend
+- Pipeline run ID is included in test results
+
+**Estimated Effort:** Medium
+
+---
+
+### 3.2 Pipeline Run ID Tracking
+**Agent:** `@backend-agent` + `@github-actions-agent`  
+**Why:** Need to link test results to specific CI/CD pipeline runs for traceability  
+**Deliverables:**
+- [ ] Extend database schema to store `pipeline_run_id` (if not already present)
+- [ ] Update streamer to accept `--pipeline-run-id` parameter
+- [ ] Extract pipeline run ID from GitHub Actions environment variables
+- [ ] Include pipeline run ID in normalized test results
+- [ ] Update Grafana dashboard to show pipeline run ID
+
+**Database Schema Update:**
+```sql
+-- Already exists in test_runs table:
+-- pipeline_run_id TEXT
+```
+
+**GitHub Actions Environment Variables:**
+- `GITHUB_RUN_ID` - Unique run ID
+- `GITHUB_RUN_ATTEMPT` - Run attempt number
+- `GITHUB_SHA` - Commit SHA
+- `GITHUB_REF` - Branch/ref name
+
+**Streamer Usage:**
+```bash
+./streamer \
+  --file test-results.json \
+  --backend-url http://backend:8080 \
+  --tool go \
+  --test-type unit \
+  --pipeline-run-id "$GITHUB_RUN_ID"
+```
+
+**Acceptance Criteria:**
+- Pipeline run ID is captured from GitHub Actions
+- Pipeline run ID is stored in database
+- Pipeline run ID is visible in Grafana dashboard
+- Can trace test results back to specific pipeline runs
+
+**Estimated Effort:** Low
+
+---
+
+### 3.3 Backend Service Deployment
+**Agent:** `@backend-agent`  
+**Why:** Backend needs to be accessible from GitHub Actions runners  
+**Deliverables:**
+- [ ] Backend deployment strategy (cloud provider or self-hosted)
+- [ ] Backend URL configuration for GitHub Actions
+- [ ] Health check endpoint verification
+- [ ] Basic authentication/security (if needed)
+
+**Options:**
+1. **Cloud Provider:** Deploy backend to cloud (AWS, GCP, Azure, etc.)
+2. **Self-Hosted:** Use existing infrastructure
+3. **GitHub Actions Service:** Run backend as part of workflow (for POC)
+
+**For MVP/POC:** Option 3 (run backend in GitHub Actions) might be simplest, but Option 1 (cloud deployment) is more realistic.
+
+**Acceptance Criteria:**
+- Backend is accessible from GitHub Actions runners
+- Backend URL is configurable via environment variable
+- Health check endpoint works
+- Test results can be streamed successfully
+
+**Estimated Effort:** Medium (depends on deployment option)
+
+---
+
+### 3.4 Workflow Status Reporting
+**Agent:** `@github-actions-agent`  
+**Why:** Need to provide feedback on test execution status  
+**Deliverables:**
+- [ ] Workflow status reflects test results (pass/fail)
+- [ ] Basic error handling and reporting
+- [ ] Workflow continues even if streaming fails (don't fail workflow on backend issues)
+
+**Workflow Behavior:**
+- If tests fail → workflow fails
+- If tests pass but streaming fails → workflow passes but logs warning
+- If tests pass and streaming succeeds → workflow passes
+
+**Acceptance Criteria:**
+- Workflow status accurately reflects test execution
+- Errors are logged clearly
+- Workflow doesn't fail unnecessarily (e.g., backend temporarily unavailable)
+
+**Estimated Effort:** Low
+
+---
+
+### 3.5 Update Documentation
+**Agent:** `@test-management-pm-agent`  
+**Why:** Need to document CI/CD integration for users  
+**Deliverables:**
+- [ ] Update README with CI/CD setup instructions
+- [ ] Document GitHub Actions workflow configuration
+- [ ] Document backend deployment requirements
+- [ ] Document environment variables needed
+
+**Acceptance Criteria:**
+- Documentation exists for CI/CD setup
+- Users can follow instructions to set up workflows
+- Backend deployment is documented
+
+**Estimated Effort:** Low
+
+---
+
+## Milestone 3 Success Criteria
+
+**Definition of Done:**
+- [ ] GitHub Actions workflows exist for all test types
+- [ ] Workflows run automatically on push/PR
+- [ ] Tests execute successfully in CI environment
+- [ ] Results are streamed to backend automatically
+- [ ] Pipeline run IDs are tracked and visible in Grafana
+- [ ] End-to-end flow works: `push code → GitHub Actions → run tests → stream results → backend → grafana`
+
+**Manual Test Flow:**
+1. Push code to repository
+2. GitHub Actions workflows trigger automatically
+3. Tests execute in CI environment
+4. Results are streamed to backend
+5. Verify in Grafana: Test results appear with pipeline run ID
+6. Verify workflow status: Passes if tests pass, fails if tests fail
+
+---
+
+## Future Milestones (Out of Scope for Milestone 3)
 
 ### Milestone 4: GitHub Issue Integration
 - Read GitHub issues
