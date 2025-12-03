@@ -53,8 +53,10 @@ services:
       dockerfile: Dockerfile
     container_name: test-management-streamer
     volumes:
-      # Mount test results directory
+      # Mount Go test results directory
       - ./mock-project/backend/go:/tests:ro
+      # Mount JavaScript test results directory
+      - ./mock-project/tests/javascript:/jest-tests:ro
       # Share data with backend
       - backend-data:/data
     networks:
