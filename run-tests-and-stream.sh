@@ -3,6 +3,9 @@
 
 set -e
 
+# Get script directory for absolute paths
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 echo "=== Test Management System - Run Tests and Stream ==="
 echo ""
 
@@ -118,6 +121,132 @@ if [ -f "mock-project/tests/javascript/jest-results.json" ]; then
         echo -e "${GREEN}✓ JavaScript test results successfully streamed to backend!${NC}"
     else
         echo "Warning: Failed to stream JavaScript test results (continuing anyway)"
+    fi
+fi
+
+# Ensure mock-project server is running for k6 tests
+echo -e "${YELLOW}Ensuring mock-project server is running for k6 tests...${NC}"
+if ! curl -s http://localhost:8082/ > /dev/null 2>&1; then
+    echo "Mock-project server is not running. Starting it..."
+    $DOCKER_COMPOSE --profile manual up -d mock-server
+    echo "Waiting for mock-project server to be ready..."
+    sleep 3
+    
+    # Wait for mock-project server to be ready
+    for i in {1..30}; do
+        if curl -s http://localhost:8082/ > /dev/null 2>&1; then
+            echo -e "${GREEN}Mock-project server is ready!${NC}"
+            break
+        fi
+        if [ $i -eq 30 ]; then
+            echo "Error: Mock-project server did not become ready"
+            exit 1
+        fi
+        sleep 1
+    done
+else
+    echo -e "${GREEN}Mock-project server is already running!${NC}"
+fi
+
+# Run k6 load tests and output JSON
+echo -e "${YELLOW}Running k6 load tests...${NC}"
+cd mock-project/tests/k6/load
+
+# Check if k6 is installed
+if ! command -v k6 &> /dev/null; then
+    echo "Warning: k6 is not installed. Skipping k6 load tests."
+    echo "  Install k6: brew install k6"
+    cd ../../..
+else
+    # Run k6 load test with summary export
+    echo "k6 run --summary-export=summary.json --new-machine-readable-summary=true backend-load.js"
+    BACKEND_URL=http://localhost:8082 k6 run --summary-export=summary.json --new-machine-readable-summary=true backend-load.js 2>&1 || true
+
+    if [ ! -f "summary.json" ]; then
+        echo "Warning: summary.json was not created for k6 load test"
+        cd ../../..
+    else
+        echo "k6 load test completed, summary.json created"
+        # Get absolute path BEFORE changing directories
+        K6_LOAD_DIR="$(pwd)"
+        cd ../../..
+
+        # Stream k6 load test results to backend
+        echo -e "${YELLOW}Streaming k6 load test results to backend...${NC}"
+        
+        if [ ! -f "$K6_LOAD_DIR/summary.json" ]; then
+            echo "Error: summary.json not found at $K6_LOAD_DIR/summary.json"
+            echo "Current directory: $(pwd)"
+            echo "Listing $K6_LOAD_DIR:"
+            ls -la "$K6_LOAD_DIR" || true
+        else
+            echo "Found summary.json at $K6_LOAD_DIR/summary.json"
+            # Run streamer container for k6 load tests
+            $DOCKER_COMPOSE run --rm -v "$K6_LOAD_DIR:/k6-load-tests:ro" streamer \
+                --file /k6-load-tests/summary.json \
+                --backend-url http://backend:8080 \
+                --project mock-project \
+                --tool k6 \
+                --test-type load
+            
+            if [ $? -eq 0 ]; then
+                echo -e "${GREEN}✓ k6 load test results successfully streamed to backend!${NC}"
+            else
+                echo "Warning: Failed to stream k6 load test results (continuing anyway)"
+            fi
+        fi
+    fi
+fi
+
+# Run k6 browser tests and output JSON
+echo -e "${YELLOW}Running k6 browser tests...${NC}"
+# Ensure we're in the project root directory
+cd "$SCRIPT_DIR"
+cd mock-project/tests/k6/browser
+
+# Check if k6 is installed
+if ! command -v k6 &> /dev/null; then
+    echo "Warning: k6 is not installed. Skipping k6 browser tests."
+    echo "  Install k6: brew install k6"
+    cd ../../..
+else
+    # Run k6 browser test with summary export
+    echo "k6 run --summary-export=summary.json --new-machine-readable-summary=true frontend-e2e.js"
+    BACKEND_URL=http://localhost:8082 k6 run --summary-export=summary.json --new-machine-readable-summary=true frontend-e2e.js 2>&1 || true
+
+    if [ ! -f "summary.json" ]; then
+        echo "Warning: summary.json was not created for k6 browser test"
+        cd ../../..
+    else
+        echo "k6 browser test completed, summary.json created"
+        # Get absolute path BEFORE changing directories
+        K6_BROWSER_DIR="$(pwd)"
+        cd ../../..
+
+        # Stream k6 browser test results to backend
+        echo -e "${YELLOW}Streaming k6 browser test results to backend...${NC}"
+        
+        if [ ! -f "$K6_BROWSER_DIR/summary.json" ]; then
+            echo "Error: summary.json not found at $K6_BROWSER_DIR/summary.json"
+            echo "Current directory: $(pwd)"
+            echo "Listing $K6_BROWSER_DIR:"
+            ls -la "$K6_BROWSER_DIR" || true
+        else
+            echo "Found summary.json at $K6_BROWSER_DIR/summary.json"
+            # Run streamer container for k6 browser tests
+            $DOCKER_COMPOSE run --rm -v "$K6_BROWSER_DIR:/k6-browser-tests:ro" streamer \
+                --file /k6-browser-tests/summary.json \
+                --backend-url http://backend:8080 \
+                --project mock-project \
+                --tool k6-browser \
+                --test-type browser
+            
+            if [ $? -eq 0 ]; then
+                echo -e "${GREEN}✓ k6 browser test results successfully streamed to backend!${NC}"
+            else
+                echo "Warning: Failed to stream k6 browser test results (continuing anyway)"
+            fi
+        fi
     fi
 fi
 

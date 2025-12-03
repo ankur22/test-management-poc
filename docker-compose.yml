@@ -47,6 +47,22 @@ services:
       backend:
         condition: service_healthy
 
+  mock-server:
+    build:
+      context: ./mock-project/backend/go
+      dockerfile: Dockerfile
+    container_name: test-management-mock-server
+    ports:
+      - "8082:8081"
+    environment:
+      - PORT=8081
+    networks:
+      - test-management-network
+    restart: unless-stopped
+    # Don't start automatically - start manually when needed for k6 tests
+    profiles:
+      - manual
+
   streamer:
     build:
       context: ./streamer
@@ -57,6 +73,10 @@ services:
       - ./mock-project/backend/go:/tests:ro
       # Mount JavaScript test results directory
       - ./mock-project/tests/javascript:/jest-tests:ro
+      # Mount k6 load test results directory
+      - ./mock-project/tests/k6/load:/k6-load-tests:ro
+      # Mount k6 browser test results directory
+      - ./mock-project/tests/k6/browser:/k6-browser-tests:ro
       # Share data with backend
       - backend-data:/data
     networks:

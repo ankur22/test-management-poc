@@ -13,8 +13,9 @@ const endTime = new Gauge('end_time');
 const pass = new Gauge('pass');
 const fail = new Gauge('fail');
 
-// Backend URL - defaults to localhost:8081
-const BASE_URL = __ENV.BACKEND_URL || 'http://localhost:8081';
+// Mock-project server URL - defaults to localhost:8082
+// Note: This is the mock-project server, not the test management backend server
+const BASE_URL = __ENV.BACKEND_URL || 'http://localhost:8082';
 
 export const options = {
   scenarios: {

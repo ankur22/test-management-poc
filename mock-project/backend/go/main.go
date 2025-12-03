@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 )
 
 type HelloRequest struct {
@@ -16,8 +17,14 @@ func main() {
 	http.HandleFunc("/", handleIndex)
 	http.HandleFunc("/api/hello", handleHello)
 
-	fmt.Println("Server starting on :8081")
-	log.Fatal(http.ListenAndServe(":8081", nil))
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8081"
+	}
+
+	addr := ":" + port
+	fmt.Printf("Mock server starting on %s\n", addr)
+	log.Fatal(http.ListenAndServe(addr, nil))
 }
 
 func handleIndex(w http.ResponseWriter, r *http.Request) {
