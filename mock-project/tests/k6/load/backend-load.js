@@ -1,7 +1,7 @@
 // mock-project/tests/k6/load/backend-load.js
 // k6 load test for backend server endpoints
 import http from 'k6/http';
-import { check } from 'k6';
+import { check, sleep } from 'k6';
 import { Gauge } from 'k6/metrics';
 
 // Custom metrics to track test suite name, test name, test type, start/end times, and pass/fail status
@@ -13,8 +13,9 @@ const endTime = new Gauge('end_time');
 const pass = new Gauge('pass');
 const fail = new Gauge('fail');
 
-// Backend URL - defaults to localhost:8081
-const BASE_URL = __ENV.BACKEND_URL || 'http://localhost:8081';
+// Mock-project server URL - defaults to localhost:8082
+// Note: This is the mock-project server, not the test management backend server
+const BASE_URL = __ENV.BACKEND_URL || 'http://localhost:8082';
 
 export const options = {
   // discardResponseBodies: true,

@@ -45,22 +45,30 @@ func main() {
 	switch *tool {
 	case "go":
 		// Read Go test JSON events
-		events, err := ReadGoTestJSON(*filePath)
-		if err != nil {
-			log.Fatalf("Failed to read Go test results: %v", err)
+		events, readErr := ReadGoTestJSON(*filePath)
+		if readErr != nil {
+			log.Fatalf("Failed to read Go test results: %v", readErr)
 		}
 		fmt.Printf("Read %d test events from %s\n", len(events), *filePath)
 		normalized, err = NormalizeGoTestResults(events, *project, *testType, *githubIssueID, *pipelineRunID)
 	case "jest":
 		// Read Jest JSON output
-		jestResult, err := ReadJestJSON(*filePath)
-		if err != nil {
-			log.Fatalf("Failed to read Jest test results: %v", err)
+		jestResult, readErr := ReadJestJSON(*filePath)
+		if readErr != nil {
+			log.Fatalf("Failed to read Jest test results: %v", readErr)
 		}
 		fmt.Printf("Read Jest test results: %d tests, %d suites\n", jestResult.NumTotalTests, jestResult.NumTotalTestSuites)
 		normalized, err = NormalizeJestResults(jestResult, *project, *testType, *githubIssueID, *pipelineRunID)
+	case "k6", "k6-browser":
+		// Read k6 summary JSON output
+		k6Summary, readErr := ReadK6JSON(*filePath)
+		if readErr != nil {
+			log.Fatalf("Failed to read k6 test results: %v", readErr)
+		}
+		fmt.Printf("Read k6 test results: %d metrics\n", len(k6Summary.Results.Metrics))
+		normalized, err = NormalizeK6Results(k6Summary, *project, *testType, *githubIssueID, *pipelineRunID)
 	default:
-		log.Fatalf("Unsupported tool: %s. Supported tools: go, jest", *tool)
+		log.Fatalf("Unsupported tool: %s. Supported tools: go, jest, k6, k6-browser", *tool)
 	}
 
 	if err != nil {
