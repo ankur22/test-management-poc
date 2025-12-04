@@ -58,7 +58,7 @@ jobs:
             exit 1
           fi
           echo "✓ BACKEND_URL secret is set"
-      
+
       - name: Stream results to backend
         if: always()
         continue-on-error: true
