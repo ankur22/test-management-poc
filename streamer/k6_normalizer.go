@@ -180,8 +180,11 @@ func findK6Metric(metrics []K6Metric, name string) *K6Metric {
 }
 
 // determineK6Status determines overall test status from metrics
+// For k6 browser and load tests, we rely on the pass gauge metric:
+// - Only mark as "passed" if pass.value == 1 (100% sure it passed)
+// - Otherwise mark as "failed" (no fallback to passed)
 func determineK6Status(passMetric *K6Metric, failMetric *K6Metric, checks K6Checks) string {
-	// Check pass metric
+	// Check pass metric - only mark as passed if value == 1
 	if passMetric != nil {
 		if values, ok := passMetric.Values.(map[string]interface{}); ok {
 			if value, ok := values["value"].(float64); ok && value == 1 {
@@ -190,17 +193,9 @@ func determineK6Status(passMetric *K6Metric, failMetric *K6Metric, checks K6Chec
 		}
 	}
 
-	// Check fail metric
-	if failMetric != nil {
-		if values, ok := failMetric.Values.(map[string]interface{}); ok {
-			if value, ok := values["value"].(float64); ok && value == 1 {
-				return "failed"
-			}
-		}
-	}
-
-	// Fallback: if no pass/fail metrics, assume passed
-	return "passed"
+	// If pass metric doesn't exist or value != 1, mark as failed
+	// This ensures we only mark tests as passed when we're 100% sure
+	return "failed"
 }
 
 // extractTestSuiteFromK6Script extracts test suite name from script path (fallback)
