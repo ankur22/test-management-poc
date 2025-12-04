@@ -28,13 +28,15 @@ export const options = {
   },
 };
 
-export default function () {
+export function setup() {
   // Record test suite name, test name, test type, and start time
   testSuiteName.add(true);
   testName.add(true);
   testType.add(true); // Metric name encodes test type: 'testtype_load'
   startTime.add(Date.now());
+}
 
+export default function () {
   try {
     // Test GET / (HTML page)
     const homeRes = http.get(`${BASE_URL}/`);
@@ -74,9 +76,11 @@ export default function () {
   } catch (error) {
     // Record fail status on error
     fail.add(true);
-  } finally {
-    // Record end time
-    endTime.add(Date.now());
   }
+}
+
+export function teardown() {
+  // Record end time
+  endTime.add(Date.now());
 }
 
