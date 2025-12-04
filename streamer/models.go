@@ -38,6 +38,7 @@ type EnvironmentInfo struct {
 	ChromeVersion        string `json:"chrome_version,omitempty"`         // Chrome version for browser tests
 	GitHubActionsVersion string `json:"github_actions_version,omitempty"` // GitHub Actions runner info
 	GitHubRepository     string `json:"github_repository,omitempty"`      // GitHub repository (e.g., "owner/repo")
+	GitBranch            string `json:"git_branch,omitempty"`             // Git branch name (e.g., "main", "feature/xyz")
 }
 
 // Test represents an individual test case result
