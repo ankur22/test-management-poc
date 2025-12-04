@@ -636,12 +636,324 @@ jobs:
 
 ---
 
-## Future Milestones (Out of Scope for Milestone 3)
+## Milestone 4: GitHub Issue Integration 🎯
+**Status:** Not Started  
+**Goal:** Link test results to GitHub issues for traceability and issue tracking integration
 
-### Milestone 4: GitHub Issue Integration
-- Read GitHub issues
-- Link issues to test results
-- Navigate from dashboard to issues
+### Why This Milestone?
+This enables teams to track which tests are related to specific GitHub issues, making it easier to understand test failures in context of features or bugs being worked on. It provides traceability from test results back to the issues they validate, improving the development workflow.
+
+### Scope: Basic Issue Linking
+- ✅ Link test results to GitHub issues via issue number
+- ✅ Display issue information in Grafana dashboards
+- ✅ Clickable links from dashboard to GitHub issues
+- ✅ Basic issue metadata display (title, status, labels)
+- ✅ Support for issue number in test results (via streamer parameter)
+
+### Out of Scope (Deferred)
+- ❌ Automatic issue creation from test failures
+- ❌ Issue comment updates with test results
+- ❌ Complex issue querying/filtering
+- ❌ Issue assignment/management
+- ❌ Multi-repository issue support (single repo focus)
+- ❌ Issue webhook integration
+- ❌ Issue status synchronization
+
+---
+
+## Milestone 4 Breakdown
+
+### 4.1 GitHub Issue Number in Test Results
+**Agent:** `@test-streaming-agent` + `@backend-agent`  
+**Why:** Need to capture GitHub issue number when streaming test results  
+**Deliverables:**
+- [ ] Extend streamer CLI to accept `--github-issue-id` parameter
+- [ ] Update database schema to store `github_issue_id` (if not already present)
+- [ ] Include GitHub issue ID in normalized test results
+- [ ] Support issue number extraction from environment variables (e.g., `GITHUB_ISSUE_ID`)
+- [ ] Update GitHub Actions workflows to pass issue number when available
+
+**Database Schema:**
+```sql
+-- Already exists in test_runs table:
+-- github_issue_id TEXT
+```
+
+**Streamer Usage:**
+```bash
+./streamer \
+  --file test-results.json \
+  --backend-url http://backend:8080 \
+  --tool go \
+  --test-type unit \
+  --github-issue-id "123" \
+  --pipeline-run-id "$GITHUB_RUN_ID"
+```
+
+**GitHub Actions Integration:**
+- Extract issue number from PR title/body (e.g., "Fixes #123")
+- Or use environment variable if set manually
+- Pass to streamer via `--github-issue-id` parameter
+
+**Acceptance Criteria:**
+- Streamer accepts `--github-issue-id` parameter
+- GitHub issue ID is stored in database
+- GitHub issue ID is visible in Grafana dashboard
+- Can link test results to specific GitHub issues
+
+**Estimated Effort:** Low
+
+---
+
+### 4.2 GitHub API Integration for Issue Metadata
+**Agent:** `@backend-agent` + `@github-api-agent`  
+**Why:** Need to fetch issue metadata (title, status, labels) from GitHub API to display in dashboard  
+**Deliverables:**
+- [ ] GitHub API client in backend (using GitHub REST API)
+- [ ] Endpoint to fetch issue metadata: `GET /api/issues/:issue_id`
+- [ ] Cache issue metadata to reduce API calls
+- [ ] Handle GitHub API rate limits gracefully
+- [ ] Support GitHub Personal Access Token authentication
+
+**GitHub API Endpoint:**
+```
+GET https://api.github.com/repos/:owner/:repo/issues/:issue_number
+```
+
+**Backend API:**
+```go
+// GET /api/issues/:issue_id
+// Returns:
+{
+  "id": "123",
+  "title": "Fix authentication bug",
+  "state": "open",
+  "labels": ["bug", "high-priority"],
+  "url": "https://github.com/owner/repo/issues/123"
+}
+```
+
+**Caching Strategy:**
+- Cache issue metadata for 5-10 minutes to reduce API calls
+- Invalidate cache when issue is updated (optional for MVP)
+- Store cache in memory (simple map) or database
+
+**Authentication:**
+- Use GitHub Personal Access Token
+- Store token in environment variable: `GITHUB_TOKEN`
+- Pass token in Authorization header: `Authorization: token <token>`
+- Handle authentication errors gracefully
+
+**Acceptance Criteria:**
+- Backend can fetch issue metadata from GitHub API
+- Issue metadata is cached appropriately
+- API rate limits are handled gracefully
+- Authentication works with GitHub token
+- Error handling for missing/invalid issues
+
+**Estimated Effort:** Medium
+
+---
+
+### 4.3 Issue Metadata Storage
+**Agent:** `@backend-agent`  
+**Why:** Need to store issue metadata in database for faster dashboard queries  
+**Deliverables:**
+- [ ] Database table for issue metadata: `github_issues`
+- [ ] Store issue title, state, labels, URL
+- [ ] Update issue metadata when fetching from GitHub API
+- [ ] Query issue metadata when displaying test results
+
+**Database Schema:**
+```sql
+CREATE TABLE IF NOT EXISTS github_issues (
+  id TEXT PRIMARY KEY,  -- Issue number (e.g., "123")
+  repository TEXT NOT NULL,  -- "owner/repo"
+  title TEXT,
+  state TEXT,  -- "open", "closed"
+  labels TEXT,  -- JSON array of label names
+  url TEXT,  -- GitHub issue URL
+  updated_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+**Update Strategy:**
+- Fetch issue metadata when test result is linked to issue
+- Update metadata if issue doesn't exist or is stale (> 10 minutes old)
+- Store repository name from `GITHUB_REPOSITORY` environment variable
+
+**Acceptance Criteria:**
+- Issue metadata is stored in database
+- Metadata is updated when fetching from GitHub API
+- Can query issue metadata efficiently
+- Repository information is captured correctly
+
+**Estimated Effort:** Low-Medium
+
+---
+
+### 4.4 Grafana Dashboard Updates for Issue Linking
+**Agent:** `@grafana-agent`  
+**Why:** Need to display issue information and provide clickable links in dashboards  
+**Deliverables:**
+- [ ] Add GitHub issue ID column to test results tables
+- [ ] Add issue title column (from cached metadata)
+- [ ] Add issue state column (open/closed)
+- [ ] Add clickable link from issue ID to GitHub issue
+- [ ] Add issue labels display (optional, can be deferred)
+- [ ] Update test suite detail dashboard to show issue information
+
+**Dashboard Updates:**
+- **Test Suites Overview Dashboard:**
+  - Add `github_issue_id` column
+  - Add `issue_title` column (from JOIN with `github_issues` table)
+  - Add `issue_state` column
+  - Make issue ID clickable link to GitHub
+  
+- **Test Suite Detail Dashboard:**
+  - Add `github_issue_id` column to test runs table
+  - Add `issue_title` column
+  - Add `issue_state` column
+  - Make issue ID clickable link to GitHub
+
+**SQL Query Example:**
+```sql
+SELECT 
+  tr.*,
+  gi.title as issue_title,
+  gi.state as issue_state,
+  gi.url as issue_url
+FROM test_runs tr
+LEFT JOIN github_issues gi ON tr.github_issue_id = gi.id
+WHERE tr.created_at >= datetime('now', '-30 days')
+```
+
+**Link Configuration:**
+- Use Grafana data link feature
+- Link format: `https://github.com/${__data.fields.github_repository}/issues/${__value.raw}`
+- Open in new tab (`targetBlank: true`)
+
+**Acceptance Criteria:**
+- Issue ID is visible in dashboard tables
+- Issue title is displayed (from cached metadata)
+- Issue state is displayed (open/closed)
+- Clicking issue ID opens GitHub issue in new tab
+- Links work correctly for all test result types
+
+**Estimated Effort:** Low-Medium
+
+---
+
+### 4.5 GitHub Actions Integration for Issue Number Extraction
+**Agent:** `@github-actions-agent`  
+**Why:** Need to automatically extract issue number from PR context and pass to streamer  
+**Deliverables:**
+- [ ] Extract issue number from PR title/body (e.g., "Fixes #123", "Closes #456")
+- [ ] Extract issue number from commit messages (optional)
+- [ ] Pass issue number to streamer via `--github-issue-id` parameter
+- [ ] Handle cases where no issue number is found (optional parameter)
+- [ ] Support multiple issue numbers (use first one found, or comma-separated)
+
+**Issue Number Extraction:**
+- Parse PR title for patterns: `Fixes #123`, `Closes #456`, `Resolves #789`
+- Parse PR body for same patterns
+- Extract first issue number found (or all if comma-separated)
+- Use regex: `(?:Fixes|Closes|Resolves)\s+#(\d+)`
+
+**GitHub Actions Workflow Update:**
+```yaml
+- name: Extract issue number
+  id: extract-issue
+  run: |
+    ISSUE_ID=$(echo "${{ github.event.pull_request.title }}" | grep -oE '(?:Fixes|Closes|Resolves)\s+#[0-9]+' | head -1 | grep -oE '[0-9]+' || echo "")
+    echo "issue_id=$ISSUE_ID" >> $GITHUB_OUTPUT
+
+- name: Stream results
+  run: |
+    ./streamer \
+      --file test-results.json \
+      --backend-url "${{ secrets.BACKEND_URL }}" \
+      --tool go \
+      --test-type unit \
+      --github-issue-id "${{ steps.extract-issue.outputs.issue_id }}" \
+      --pipeline-run-id ${{ github.run_id }}
+```
+
+**Acceptance Criteria:**
+- Issue number is extracted from PR title/body
+- Issue number is passed to streamer correctly
+- Works when no issue number is present (optional parameter)
+- Handles multiple issue numbers appropriately
+
+**Estimated Effort:** Low
+
+---
+
+### 4.6 Documentation and Examples
+**Agent:** `@test-management-pm-agent`  
+**Why:** Need to document how to use GitHub issue integration  
+**Deliverables:**
+- [ ] Update README with GitHub issue integration instructions
+- [ ] Document how to link test results to issues manually
+- [ ] Document automatic issue number extraction in GitHub Actions
+- [ ] Document GitHub token setup for API access
+- [ ] Provide examples of PR titles that trigger issue linking
+
+**Documentation Sections:**
+1. **Manual Linking:** How to use `--github-issue-id` parameter
+2. **Automatic Linking:** How PR titles trigger issue extraction
+3. **GitHub Token Setup:** How to configure `GITHUB_TOKEN` for API access
+4. **Dashboard Usage:** How to view issue information in Grafana
+
+**Example PR Titles:**
+- `Fixes #123` - Links to issue #123
+- `Closes #456` - Links to issue #456
+- `Resolves #789` - Links to issue #789
+- `Fixes #123 and #456` - Links to first issue (#123)
+
+**Acceptance Criteria:**
+- Documentation exists for GitHub issue integration
+- Users can follow instructions to set up issue linking
+- Examples are clear and actionable
+- GitHub token setup is documented
+
+**Estimated Effort:** Low
+
+---
+
+## Milestone 4 Success Criteria
+
+**Definition of Done:**
+- [ ] Streamer accepts `--github-issue-id` parameter
+- [ ] GitHub issue ID is stored in database with test results
+- [ ] Backend can fetch issue metadata from GitHub API
+- [ ] Issue metadata is cached and stored in database
+- [ ] Grafana dashboards display issue information
+- [ ] Clickable links from dashboard to GitHub issues work
+- [ ] GitHub Actions workflows extract issue numbers from PR titles
+- [ ] End-to-end flow works: `PR with "Fixes #123" → GitHub Actions → extract issue → stream results → backend → fetch metadata → grafana → clickable link`
+
+**Manual Test Flow:**
+1. Create PR with title "Fixes #123" (or use existing issue)
+2. Push code to trigger GitHub Actions workflow
+3. Workflow extracts issue number from PR title
+4. Tests execute and results are streamed with issue ID
+5. Backend fetches issue metadata from GitHub API
+6. Verify in Grafana: Issue ID, title, and state are visible
+7. Click issue ID link → opens GitHub issue in new tab
+8. Verify issue metadata is cached (check database)
+
+**Integration Test Scenarios:**
+1. **PR with issue number:** PR title contains "Fixes #123" → issue linked
+2. **PR without issue number:** PR title has no issue → no issue linked (optional)
+3. **Invalid issue number:** Issue #999 doesn't exist → handled gracefully
+4. **Closed issue:** Issue #123 is closed → state shows "closed" in dashboard
+5. **Multiple issues:** PR title has "Fixes #123 and #456" → first issue linked
+
+---
+
+## Future Milestones (Out of Scope for Milestone 4)
 
 ### Milestone 5: Advanced Reporting
 - Historical trends
