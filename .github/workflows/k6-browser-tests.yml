@@ -1,0 +1,280 @@
+name: k6 Browser Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+          cache-dependency-path: |
+            streamer/go.sum
+            backend/go.sum
+            mock-project/backend/go/go.sum
+      
+      - name: Build k6 from master
+        shell: bash
+        run: |
+          # Install build dependencies (platform-specific)
+          if [[ "${{ matrix.os }}" == "ubuntu-latest" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y git make gcc
+            BUILD_DIR="/tmp/k6-build"
+            INSTALL_PATH="/usr/local/bin/k6"
+          elif [[ "${{ matrix.os }}" == "macos-latest" ]]; then
+            # macOS has git and make by default, but may need gcc via Xcode Command Line Tools
+            if ! command -v gcc &> /dev/null; then
+              xcode-select --install || true
+            fi
+            BUILD_DIR="/tmp/k6-build"
+            INSTALL_PATH="/usr/local/bin/k6"
+          else
+            # Windows - use Git Bash paths
+            BUILD_DIR="/tmp/k6-build"
+            INSTALL_DIR="$HOME/k6-bin"
+            # Windows has git and make available via Git Bash
+            # gcc might need MinGW or we can use go build directly
+          fi
+          
+          # Clone and build k6 from master
+          git clone --depth 1 --branch master https://github.com/grafana/k6.git "$BUILD_DIR"
+          cd "$BUILD_DIR"
+          
+          # Build k6 (takes ~2-3 minutes)
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            # On Windows, try to use make if available, otherwise build directly with go
+            if command -v make &> /dev/null && make build 2>/dev/null; then
+              echo "Built k6 using make"
+            else
+              # Fallback: build directly with go
+              echo "Building k6 directly with go build..."
+              go build -o k6.exe ./cmd/k6
+            fi
+          else
+            make build
+          fi
+          
+          # Install to PATH
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            # Windows: create bin directory and add to PATH
+            mkdir -p "$INSTALL_DIR"
+            if [ -f k6.exe ]; then
+              cp k6.exe "$INSTALL_DIR/k6.exe"
+            elif [ -f k6 ]; then
+              cp k6 "$INSTALL_DIR/k6.exe"
+            fi
+            # Add to PATH for current session
+            echo "$INSTALL_DIR" >> $GITHUB_PATH
+            export PATH="$INSTALL_DIR:$PATH"
+          else
+            sudo cp k6 "$INSTALL_PATH"
+            sudo chmod +x "$INSTALL_PATH"
+          fi
+          
+          # Verify installation
+          k6 version || ./k6 version || ./k6.exe version || "$INSTALL_DIR/k6.exe" version
+          echo "k6 built successfully from master branch"
+      
+      - name: Set binary extension
+        id: binary-ext
+        shell: bash
+        run: |
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            echo "ext=.exe" >> $GITHUB_OUTPUT
+          else
+            echo "ext=" >> $GITHUB_OUTPUT
+          fi
+      
+      - name: Build streamer
+        shell: bash
+        run: |
+          cd streamer
+          go build -o streamer${{ steps.binary-ext.outputs.ext }} .
+          if [[ "${{ matrix.os }}" != "windows-latest" ]]; then
+            chmod +x streamer
+          fi
+      
+      - name: Build mock server
+        shell: bash
+        run: |
+          cd mock-project/backend/go
+          go build -o mock-server${{ steps.binary-ext.outputs.ext }} .
+          if [[ "${{ matrix.os }}" != "windows-latest" ]]; then
+            chmod +x mock-server
+          fi
+      
+      - name: Start mock server
+        shell: bash
+        run: |
+          cd mock-project/backend/go
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            # Windows: start in background
+            PORT=8082 ./mock-server.exe &
+            echo "Mock server started in background (PID: $!)"
+          else
+            PORT=8082 ./mock-server &
+            echo "Mock server started in background (PID: $!)"
+          fi
+          
+          # Wait for server to be ready
+          echo "Waiting for mock server to be ready..."
+          for i in {1..30}; do
+            if curl -s http://localhost:8082/ > /dev/null 2>&1; then
+              echo "✓ Mock server is ready!"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "✗ Mock server did not become ready after 30 seconds"
+              exit 1
+            fi
+            sleep 1
+          done
+      
+      - name: Validate backend URL secret
+        shell: bash
+        run: |
+          if [ -z "${{ secrets.BACKEND_URL }}" ]; then
+            echo "Error: BACKEND_URL secret is not set in GitHub repository secrets"
+            echo "Please add BACKEND_URL secret in: Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          echo "✓ BACKEND_URL secret is set"
+      
+      - name: Run k6 browser tests
+        id: k6-browser-tests
+        shell: bash
+        env:
+          BACKEND_URL: http://localhost:8082
+        run: |
+          cd mock-project/tests/k6/browser
+          # Capture k6 output to both display and parse for Chrome version
+          set +e
+          K6_OUTPUT=$(BACKEND_URL=http://localhost:8082 k6 run --summary-export=summary.json --new-machine-readable-summary=true frontend-e2e.js 2>&1)
+          K6_EXIT_CODE=$?
+          set -e
+          
+          # Display the output
+          echo "$K6_OUTPUT"
+          
+          # Record exit code
+          if [ $K6_EXIT_CODE -ne 0 ]; then
+            echo "exit_code=$K6_EXIT_CODE" >> $GITHUB_OUTPUT
+          fi
+          
+          # Extract Chrome version from k6 logs
+          CHROME_VERSION=""
+          if echo "$K6_OUTPUT" | grep -qi "chrome version:"; then
+            # Extract version from k6 structured log format: msg="chrome version: 143.0.7499.40"
+            CHROME_VERSION=$(echo "$K6_OUTPUT" | grep -i "chrome version:" | sed -E 's/.*msg="chrome version: ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)".*/\1/' | head -1)
+            
+            # If not found in structured format, try plain format
+            if [ -z "$CHROME_VERSION" ]; then
+              CHROME_VERSION=$(echo "$K6_OUTPUT" | grep -i "chrome version:" | sed -E 's/.*[Cc]hrome [Vv]ersion:?\s*(Chromium\s+)?([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+).*/\2/' | head -1)
+            fi
+            
+            # If still empty, try extracting any version-like pattern
+            if [ -z "$CHROME_VERSION" ]; then
+              CHROME_VERSION=$(echo "$K6_OUTPUT" | grep -i "chrome version" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+            fi
+            
+            if [ -n "$CHROME_VERSION" ]; then
+              echo "Extracted Chrome version from k6 logs: $CHROME_VERSION"
+              echo "CHROME_VERSION=$CHROME_VERSION" >> $GITHUB_ENV
+            else
+              echo "Warning: Found 'chrome version:' in logs but could not extract version number"
+            fi
+          else
+            echo "Warning: 'chrome version:' not found in k6 output logs"
+          fi
+          
+          # Fallback: Try to detect Chrome version on host if not found in logs
+          if [ -z "$CHROME_VERSION" ]; then
+            echo "Chrome version not found in k6 logs, trying to detect from host system..."
+            if command -v google-chrome &> /dev/null; then
+              CHROME_VERSION=$(google-chrome --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+            elif command -v chromium &> /dev/null; then
+              CHROME_VERSION=$(chromium --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+            elif command -v chromium-browser &> /dev/null; then
+              CHROME_VERSION=$(chromium-browser --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+            fi
+            if [ -n "$CHROME_VERSION" ]; then
+              echo "Detected Chrome version from host system: $CHROME_VERSION"
+              echo "CHROME_VERSION=$CHROME_VERSION" >> $GITHUB_ENV
+            fi
+          fi
+        continue-on-error: true
+      
+      - name: Health check backend
+        if: always() && steps.k6-browser-tests.outcome != 'cancelled'
+        shell: bash
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "Error: BACKEND_URL environment variable is empty"
+            exit 1
+          fi
+          # Normalize URL (remove trailing slash)
+          HEALTH_URL="${BACKEND_URL%/}/health"
+          echo "Checking backend health at: $HEALTH_URL"
+          if curl -f -s --max-time 10 "$HEALTH_URL" > /dev/null; then
+            echo "✓ Backend is healthy and reachable"
+          else
+            echo "✗ Backend health check failed"
+            echo "  Make sure:"
+            echo "  1. Backend is running"
+            echo "  2. ngrok tunnel is active"
+            echo "  3. BACKEND_URL secret is correct: $BACKEND_URL"
+            exit 1
+          fi
+      
+      - name: Stream results to backend
+        if: always() && steps.k6-browser-tests.outcome != 'cancelled'
+        shell: bash
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          CHROME_VERSION: ${{ env.CHROME_VERSION }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "Error: BACKEND_URL environment variable is empty"
+            exit 1
+          fi
+          if [ ! -f "mock-project/tests/k6/browser/summary.json" ]; then
+            echo "Error: summary.json not found"
+            exit 1
+          fi
+          echo "Streaming results to backend..."
+          if [ -n "$CHROME_VERSION" ]; then
+            echo "Using Chrome version: $CHROME_VERSION"
+          else
+            echo "Warning: Chrome version not detected, Chrome version will not be captured"
+          fi
+          CHROME_VERSION="$CHROME_VERSION" ./streamer/streamer${{ steps.binary-ext.outputs.ext }} \
+            --file mock-project/tests/k6/browser/summary.json \
+            --backend-url "$BACKEND_URL" \
+            --tool k6-browser \
+            --test-type browser \
+            --project mock-project \
+            --pipeline-run-id ${{ github.run_id }}
+      
+      - name: Fail if tests failed
+        if: steps.k6-browser-tests.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "k6 browser tests failed. Check the test output above."
+          exit 1
+
