@@ -49,6 +49,16 @@ jobs:
           go test -count=1 -v -race -json ./... > test-results.json 2>&1 || echo "exit_code=$?" >> $GITHUB_OUTPUT
         continue-on-error: true
       
+      - name: Validate backend URL secret
+        shell: bash
+        run: |
+          if [ -z "${{ secrets.BACKEND_URL }}" ]; then
+            echo "Error: BACKEND_URL secret is not set in GitHub repository secrets"
+            echo "Please add BACKEND_URL secret in: Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          echo "✓ BACKEND_URL secret is set"
+      
       - name: Stream results to backend
         if: always()
         continue-on-error: true
@@ -56,6 +66,11 @@ jobs:
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
         run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "Error: BACKEND_URL environment variable is empty"
+            exit 1
+          fi
+          echo "Streaming results to backend..."
           ./streamer/streamer${{ steps.binary-ext.outputs.ext }} \
             --file mock-project/backend/go/test-results.json \
             --backend-url "$BACKEND_URL" \
