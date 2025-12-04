@@ -242,7 +242,7 @@
                   {
                     "targetBlank": true,
                     "title": "View GitHub Issue",
-                    "url": "https://github.com/${__data.fields.repository}/issues/${__value.raw}"
+                    "url": "https://github.com/${__data.fields.repository.values[__rowIndex]}/issues/${__value.raw}"
                   }
                 ]
               }
@@ -336,7 +336,7 @@
           "queryType": "table",
           "rawQuery": true,
           "rawQueryText": "SELECT\ntr.id,\ntr.project,\ntr.test_type,\ntr.tool,\ntr.status,\ndatetime(tr.created_at) as created_at,\ntr.duration_ms,\ntr.github_issue_id,\ntr.pipeline_run_id,\ntr.os,\ntr.os_version,\ntr.chrome_version,\ntr.github_actions_version,\ntr.github_repository,\ngi.title as issue_title,\ngi.state as issue_state\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nWHERE ('$test_suite' = '*' OR tr.test_suite = '$test_suite')\n  AND ('$tool' = '*' OR tr.tool = '$tool')\n  AND ('$test_type' = '*' OR tr.test_type = '$test_type')\n  AND ('$os' = '*' OR tr.os = '$os')\n  AND ('$chrome_version' = '*' OR tr.chrome_version = '$chrome_version')\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC",
-          "rawSql": "SELECT \n  tr.id,\n  tr.project,\n  tr.test_type,\n  tr.tool,\n  tr.status,\n  datetime(tr.created_at) as created_at,\n  tr.duration_ms,\n  tr.github_issue_id,\n  tr.pipeline_run_id,\n  tr.os,\n  tr.os_version,\n  tr.arch,\n  tr.chrome_version,\n  tr.github_actions_version,\n  tr.github_repository,\n  gi.title as issue_title,\n  gi.state as issue_state,\n  COALESCE(gi.repository, tr.github_repository) as repository\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nWHERE tr.test_suite = '$test_suite'\n  AND (CASE WHEN '$tool' = '$__all' THEN 1 ELSE CASE WHEN tr.tool = '$tool' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$test_type' = '$__all' THEN 1 ELSE CASE WHEN tr.test_type = '$test_type' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$os' = '$__all' THEN 1 ELSE CASE WHEN tr.os = '$os' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$chrome_version' = '$__all' THEN 1 ELSE CASE WHEN tr.chrome_version = '$chrome_version' THEN 1 ELSE 0 END END = 1)\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC",
+          "rawSql": "SELECT \n  tr.id,\n  tr.project,\n  tr.test_type,\n  tr.tool,\n  tr.status,\n  datetime(tr.created_at) as created_at,\n  tr.duration_ms,\n  tr.github_issue_id,\n  tr.pipeline_run_id,\n  tr.os,\n  tr.os_version,\n  tr.arch,\n  tr.chrome_version,\n  tr.github_actions_version,\n  tr.github_repository,\n  gi.title as issue_title,\n  gi.state as issue_state,\n  COALESCE(gi.repository, tr.github_repository, 'ankur22/test-management-poc') as repository\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nWHERE tr.test_suite = '$test_suite'\n  AND (CASE WHEN '$tool' = '$__all' THEN 1 ELSE CASE WHEN tr.tool = '$tool' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$test_type' = '$__all' THEN 1 ELSE CASE WHEN tr.test_type = '$test_type' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$os' = '$__all' THEN 1 ELSE CASE WHEN tr.os = '$os' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$chrome_version' = '$__all' THEN 1 ELSE CASE WHEN tr.chrome_version = '$chrome_version' THEN 1 ELSE 0 END END = 1)\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC",
           "refId": "A",
           "timeColumns": [
             "time",
