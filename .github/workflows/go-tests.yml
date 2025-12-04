@@ -59,6 +59,30 @@ jobs:
           go test -count=1 -v -race -json ./... > test-results.json 2>&1 || echo "exit_code=$?" >> $GITHUB_OUTPUT
         continue-on-error: true
       
+      - name: Health check backend
+        if: always() && steps.go-tests.outcome != 'cancelled'
+        shell: bash
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "Error: BACKEND_URL environment variable is empty"
+            exit 1
+          fi
+          # Normalize URL (remove trailing slash)
+          HEALTH_URL="${BACKEND_URL%/}/health"
+          echo "Checking backend health at: $HEALTH_URL"
+          if curl -f -s --max-time 10 "$HEALTH_URL" > /dev/null; then
+            echo "✓ Backend is healthy and reachable"
+          else
+            echo "✗ Backend health check failed"
+            echo "  Make sure:"
+            echo "  1. Backend is running"
+            echo "  2. ngrok tunnel is active"
+            echo "  3. BACKEND_URL secret is correct: $BACKEND_URL"
+            exit 1
+          fi
+      
       - name: Stream results to backend
         if: always() && steps.go-tests.outcome != 'cancelled'
         shell: bash
