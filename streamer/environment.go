@@ -35,6 +35,10 @@ func CaptureEnvironmentInfo(testType string, tool string) *EnvironmentInfo {
 	// Capture GitHub Actions version/info
 	if isGitHubActions() {
 		env.GitHubActionsVersion = getGitHubActionsVersion()
+		// Capture GitHub repository for linking to Actions runs
+		if repo := os.Getenv("GITHUB_REPOSITORY"); repo != "" {
+			env.GitHubRepository = repo
+		}
 	}
 
 	return env
