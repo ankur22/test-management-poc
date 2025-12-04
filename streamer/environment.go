@@ -39,6 +39,15 @@ func CaptureEnvironmentInfo(testType string, tool string) *EnvironmentInfo {
 		if repo := os.Getenv("GITHUB_REPOSITORY"); repo != "" {
 			env.GitHubRepository = repo
 		}
+		// Capture git branch from GitHub Actions environment
+		if branch := getGitBranchFromGitHubActions(); branch != "" {
+			env.GitBranch = branch
+		}
+	}
+
+	// If branch not captured from GitHub Actions, try to get it from git command
+	if env.GitBranch == "" {
+		env.GitBranch = getGitBranch()
 	}
 
 	return env
@@ -120,10 +129,9 @@ func getDarwinVersion() string {
 
 // getWindowsVersion gets Windows version
 func getWindowsVersion() string {
-	if cmd := exec.Command("cmd", "/c", "ver"); cmd != nil {
-		if output, err := cmd.Output(); err == nil {
-			return strings.TrimSpace(string(output))
-		}
+	cmd := exec.Command("cmd", "/c", "ver")
+	if output, err := cmd.Output(); err == nil {
+		return strings.TrimSpace(string(output))
 	}
 	return "Windows (unknown version)"
 }
@@ -190,4 +198,56 @@ func getGitHubActionsVersion() string {
 	}
 
 	return fmt.Sprintf("GitHub Actions (%s)", runnerOS)
+}
+
+// getGitBranchFromGitHubActions extracts branch name from GitHub Actions environment variables
+func getGitBranchFromGitHubActions() string {
+	// GITHUB_REF format: "refs/heads/main" or "refs/pull/123/merge"
+	// GITHUB_HEAD_REF is set for pull requests and contains the branch name
+	if headRef := os.Getenv("GITHUB_HEAD_REF"); headRef != "" {
+		return headRef
+	}
+
+	// For push events, extract branch from GITHUB_REF
+	ref := os.Getenv("GITHUB_REF")
+	if ref != "" {
+		// Remove "refs/heads/" prefix
+		if strings.HasPrefix(ref, "refs/heads/") {
+			return strings.TrimPrefix(ref, "refs/heads/")
+		}
+		// Remove "refs/pull/" prefix for pull requests
+		if strings.HasPrefix(ref, "refs/pull/") {
+			// For pull requests, GITHUB_HEAD_REF should be available, but fallback to extracting from ref
+			parts := strings.Split(ref, "/")
+			if len(parts) >= 3 {
+				// Return pull request number as identifier
+				return fmt.Sprintf("pr-%s", parts[2])
+			}
+		}
+	}
+
+	return ""
+}
+
+// getGitBranch attempts to get the current git branch name using git command
+func getGitBranch() string {
+	// Try git rev-parse --abbrev-ref HEAD
+	cmd := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD")
+	if output, err := cmd.Output(); err == nil {
+		branch := strings.TrimSpace(string(output))
+		if branch != "" && branch != "HEAD" {
+			return branch
+		}
+	}
+
+	// Fallback: try git branch --show-current (newer git versions)
+	cmd = exec.Command("git", "branch", "--show-current")
+	if output, err := cmd.Output(); err == nil {
+		branch := strings.TrimSpace(string(output))
+		if branch != "" {
+			return branch
+		}
+	}
+
+	return ""
 }
