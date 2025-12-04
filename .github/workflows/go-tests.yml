@@ -1,0 +1,73 @@
+name: Go Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+      
+      - name: Set binary extension
+        id: binary-ext
+        shell: bash
+        run: |
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            echo "ext=.exe" >> $GITHUB_OUTPUT
+          else
+            echo "ext=" >> $GITHUB_OUTPUT
+          fi
+      
+      - name: Build streamer
+        shell: bash
+        run: |
+          cd streamer
+          go build -o streamer${{ steps.binary-ext.outputs.ext }} .
+          if [[ "${{ matrix.os }}" != "windows-latest" ]]; then
+            chmod +x streamer
+          fi
+      
+      - name: Run Go tests
+        id: go-tests
+        shell: bash
+        run: |
+          cd mock-project/backend/go
+          go test -count=1 -v -race -json ./... > test-results.json 2>&1 || echo "exit_code=$?" >> $GITHUB_OUTPUT
+        continue-on-error: true
+      
+      - name: Stream results to backend
+        if: always()
+        continue-on-error: true
+        shell: bash
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          ./streamer/streamer${{ steps.binary-ext.outputs.ext }} \
+            --file mock-project/backend/go/test-results.json \
+            --backend-url "$BACKEND_URL" \
+            --tool go \
+            --test-type unit \
+            --project mock-project \
+            --pipeline-run-id ${{ github.run_id }}
+      
+      - name: Fail if tests failed
+        if: steps.go-tests.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "Go tests failed. Check the test output above."
+          exit 1
+
