@@ -79,7 +79,7 @@
               {
                 "id": "thresholds",
                 "value": {
-                  "mode": "absolute",
+                  "mode": "percentage",
                   "steps": [
                     {
                       "color": "red",
@@ -91,7 +91,7 @@
                     },
                     {
                       "color": "green",
-                      "value": 90
+                      "value": 99
                     }
                   ]
                 }
@@ -103,6 +103,12 @@
               {
                 "id": "decimals",
                 "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
               }
             ]
           },
@@ -260,7 +266,7 @@
           },
           "editorMode": "code",
           "format": "table",
-          "queryText": "SELECT\ntest_suite,\ntool,\ntest_type,\nCOUNT(*) as total_runs,\nSUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\nSUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\nSUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\nROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\ndatetime(MAX(created_at)) as last_run,\nMAX(status) as latest_status,\nGROUP_CONCAT(DISTINCT os) as os,\nGROUP_CONCAT(DISTINCT os_version) as os_version\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\n  AND ('$tool' = '*' OR tool = '$tool')\n  AND ('$test_type' = '*' OR test_type = '$test_type')\n  AND ('$test_suite' = '*' OR test_suite = '$test_suite')\n  AND ('$os' = '*' OR os = '$os')\nGROUP BY test_suite, tool, test_type\nORDER BY last_run DESC;",
+          "queryText": "SELECT\ntest_suite,\ntool,\ntest_type,\nCOUNT(*) as total_runs,\nSUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\nSUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\nSUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\nROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\ndatetime(MAX(created_at)) as last_run,\nMAX(status) as latest_status,\nGROUP_CONCAT(DISTINCT os) as os,\nGROUP_CONCAT(DISTINCT os_version) as os_version\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\n  AND ('*' = '*' OR tool = '*')\n  AND ('*' = '*' OR test_type = '*')\n  AND ('*' = '*' OR test_suite = '*')\n  AND ('*' = '*' OR os = '*')\nGROUP BY test_suite, tool, test_type\nORDER BY last_run DESC;",
           "queryType": "table",
           "rawQuery": true,
           "rawQueryText": "SELECT\ntest_suite,\ntool,\ntest_type,\nCOUNT(*) as total_runs,\nSUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed,\nSUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,\nSUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped,\nROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\ndatetime(MAX(created_at)) as last_run,\nMAX(status) as latest_status,\nGROUP_CONCAT(DISTINCT os) as os,\nGROUP_CONCAT(DISTINCT os_version) as os_version\nFROM test_runs\nWHERE created_at >= datetime('now', '-30 days')\n  AND ('$tool' = '*' OR tool = '$tool')\n  AND ('$test_type' = '*' OR test_type = '$test_type')\n  AND ('$test_suite' = '*' OR test_suite = '$test_suite')\n  AND ('$os' = '*' OR os = '$os')\nGROUP BY test_suite, tool, test_type\nORDER BY last_run DESC;",
