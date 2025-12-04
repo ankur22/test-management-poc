@@ -41,14 +41,6 @@ jobs:
             chmod +x streamer
           fi
       
-      - name: Run Go tests
-        id: go-tests
-        shell: bash
-        run: |
-          cd mock-project/backend/go
-          go test -count=1 -v -race -json ./... > test-results.json 2>&1 || echo "exit_code=$?" >> $GITHUB_OUTPUT
-        continue-on-error: true
-      
       - name: Validate backend URL secret
         shell: bash
         run: |
@@ -58,10 +50,17 @@ jobs:
             exit 1
           fi
           echo "✓ BACKEND_URL secret is set"
-
-      - name: Stream results to backend
-        if: always()
+      
+      - name: Run Go tests
+        id: go-tests
+        shell: bash
+        run: |
+          cd mock-project/backend/go
+          go test -count=1 -v -race -json ./... > test-results.json 2>&1 || echo "exit_code=$?" >> $GITHUB_OUTPUT
         continue-on-error: true
+      
+      - name: Stream results to backend
+        if: always() && steps.go-tests.outcome != 'cancelled'
         shell: bash
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
