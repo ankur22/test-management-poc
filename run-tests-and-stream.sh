@@ -14,6 +14,31 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
+# Backend URL configuration
+# Default to ngrok URL for testing tunnel connectivity
+# Can be overridden via BACKEND_URL environment variable
+BACKEND_URL="${BACKEND_URL:-https://supermasculine-heteroecious-warner.ngrok-free.dev}"
+echo -e "${YELLOW}Using backend URL: ${BACKEND_URL}${NC}"
+
+# Verify backend is accessible via tunnel
+echo -e "${YELLOW}Verifying backend connectivity via tunnel...${NC}"
+if curl -s -f "$BACKEND_URL/health" > /dev/null 2>&1; then
+    echo -e "${GREEN}✓ Backend is accessible via tunnel!${NC}"
+else
+    echo -e "${YELLOW}Warning: Backend not accessible via tunnel at $BACKEND_URL${NC}"
+    echo "  Make sure:"
+    echo "  1. Backend is running: docker compose up -d backend"
+    echo "  2. ngrok tunnel is running: ngrok http 8081"
+    echo "  3. ngrok URL matches: $BACKEND_URL"
+    echo ""
+    read -p "Continue anyway? (y/N) " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        exit 1
+    fi
+fi
+echo ""
+
 # Check if docker-compose is available
 if command -v docker-compose &> /dev/null; then
     DOCKER_COMPOSE="docker-compose"
@@ -71,7 +96,7 @@ echo -e "${YELLOW}Streaming Go test results to backend...${NC}"
 # Run streamer container for Go tests
 $DOCKER_COMPOSE run --rm streamer \
     --file /tests/test-results.json \
-    --backend-url http://backend:8080 \
+    --backend-url "$BACKEND_URL" \
     --project mock-project \
     --tool go \
     --test-type unit
@@ -112,7 +137,7 @@ if [ -f "mock-project/tests/javascript/jest-results.json" ]; then
     # Run streamer container for Jest tests
     $DOCKER_COMPOSE run --rm -v "$(pwd)/mock-project/tests/javascript:/jest-tests" streamer \
         --file /jest-tests/jest-results.json \
-        --backend-url http://backend:8080 \
+        --backend-url "$BACKEND_URL" \
         --project mock-project \
         --tool jest \
         --test-type unit
@@ -184,7 +209,7 @@ else
             # Run streamer container for k6 load tests
             $DOCKER_COMPOSE run --rm -v "$K6_LOAD_DIR:/k6-load-tests:ro" streamer \
                 --file /k6-load-tests/summary.json \
-                --backend-url http://backend:8080 \
+                --backend-url "$BACKEND_URL" \
                 --project mock-project \
                 --tool k6 \
                 --test-type load
@@ -288,7 +313,7 @@ else
                 echo "Detected Chrome version: $CHROME_VERSION"
                 $DOCKER_COMPOSE run --rm -v "$K6_BROWSER_DIR:/k6-browser-tests:ro" -e CHROME_VERSION="$CHROME_VERSION" streamer \
                     --file /k6-browser-tests/summary.json \
-                    --backend-url http://backend:8080 \
+                    --backend-url "$BACKEND_URL" \
                     --project mock-project \
                     --tool k6-browser \
                     --test-type browser
@@ -296,7 +321,7 @@ else
                 echo "Warning: Chrome version not detected, Chrome version will not be captured"
                 $DOCKER_COMPOSE run --rm -v "$K6_BROWSER_DIR:/k6-browser-tests:ro" streamer \
                     --file /k6-browser-tests/summary.json \
-                    --backend-url http://backend:8080 \
+                    --backend-url "$BACKEND_URL" \
                     --project mock-project \
                     --tool k6-browser \
                     --test-type browser

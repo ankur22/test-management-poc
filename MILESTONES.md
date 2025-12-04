@@ -539,25 +539,40 @@ jobs:
 **Agent:** `@backend-agent`  
 **Why:** Backend needs to be accessible from GitHub Actions runners  
 **Deliverables:**
-- [ ] Backend deployment strategy (cloud provider or self-hosted)
+- [ ] Backend deployment strategy (tunneling service for local development)
 - [ ] Backend URL configuration for GitHub Actions
 - [ ] Health check endpoint verification
-- [ ] Basic authentication/security (if needed)
+- [ ] Tunneling service setup (ngrok/Cloudflare Tunnel)
+- [ ] GitHub Secrets configuration
 
 **Options:**
-1. **Cloud Provider:** Deploy backend to cloud (AWS, GCP, Azure, etc.)
-2. **Self-Hosted:** Use existing infrastructure
-3. **GitHub Actions Service:** Run backend as part of workflow (for POC)
+1. **Tunneling Service (Recommended for POC):** Use ngrok/Cloudflare Tunnel to expose local backend
+   - ✅ Run everything locally (backend, Grafana, SQLite)
+   - ✅ Easy setup, no cloud deployment needed
+   - ✅ Perfect for POC and development
+   - See `docs/LOCAL_BACKEND_WITH_GITHUB_ACTIONS.md` for detailed setup
+2. **Cloud Provider:** Deploy backend to cloud (AWS, GCP, Azure, etc.)
+   - More complex, requires cloud account
+   - Better for production
+3. **GitHub Actions Service:** Run backend as part of workflow
+   - Not suitable - backend needs to persist data
 
-**For MVP/POC:** Option 3 (run backend in GitHub Actions) might be simplest, but Option 1 (cloud deployment) is more realistic.
+**For MVP/POC:** Option 1 (tunneling service) is recommended - allows running everything locally while GitHub Actions can still reach the backend.
+
+**Tunneling Setup:**
+- Install ngrok: `brew install ngrok`
+- Start tunnel: `ngrok http 8081`
+- Get public URL: `https://abc123.ngrok-free.app`
+- Add to GitHub Secrets: `BACKEND_URL = https://abc123.ngrok-free.app`
 
 **Acceptance Criteria:**
-- Backend is accessible from GitHub Actions runners
-- Backend URL is configurable via environment variable
-- Health check endpoint works
-- Test results can be streamed successfully
+- Backend is accessible from GitHub Actions runners via tunnel
+- Backend URL is configurable via GitHub Secrets
+- Health check endpoint works through tunnel
+- Test results can be streamed successfully from GitHub Actions to local backend
+- SQLite database is accessible to Grafana (via Docker volumes)
 
-**Estimated Effort:** Medium (depends on deployment option)
+**Estimated Effort:** Low (tunneling service setup is straightforward)
 
 ---
 
