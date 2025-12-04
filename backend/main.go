@@ -34,6 +34,9 @@ func main() {
 	// Endpoint for normalized test results (normalization happens in client for extensibility)
 	http.HandleFunc("/test-results", server.handleTestResults)
 
+	// Endpoint for GitHub issue metadata
+	http.HandleFunc("/api/issues/", server.handleGetIssue)
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

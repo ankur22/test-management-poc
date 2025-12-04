@@ -2,9 +2,11 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -65,10 +67,22 @@ func (db *DB) initSchema() error {
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
 
+	CREATE TABLE IF NOT EXISTS github_issues (
+		id TEXT PRIMARY KEY,  -- Issue number (e.g., "123")
+		repository TEXT NOT NULL,  -- "owner/repo"
+		title TEXT,
+		state TEXT,  -- "open", "closed"
+		labels TEXT,  -- JSON array of label names
+		url TEXT,  -- GitHub issue URL
+		updated_at TIMESTAMP,
+		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	);
+
 	CREATE INDEX IF NOT EXISTS idx_test_runs_project ON test_runs(project);
 	CREATE INDEX IF NOT EXISTS idx_test_runs_github_issue ON test_runs(github_issue_id);
 	CREATE INDEX IF NOT EXISTS idx_test_runs_created_at ON test_runs(created_at);
 	CREATE INDEX IF NOT EXISTS idx_test_results_test_run_id ON test_results(test_run_id);
+	CREATE INDEX IF NOT EXISTS idx_github_issues_repository ON github_issues(repository);
 	`
 
 	if _, err := db.conn.Exec(schema); err != nil {
@@ -82,6 +96,83 @@ func (db *DB) initSchema() error {
 
 	log.Println("Database schema initialized")
 	return nil
+}
+
+// SaveOrUpdateIssueMetadata saves or updates GitHub issue metadata
+func (db *DB) SaveOrUpdateIssueMetadata(issueID, repository, title, state string, labels []string, url string) error {
+	// Convert labels to JSON
+	labelsJSON, err := json.Marshal(labels)
+	if err != nil {
+		return fmt.Errorf("failed to marshal labels: %w", err)
+	}
+
+	// Use INSERT OR REPLACE to handle both new and existing issues
+	_, err = db.conn.Exec(`
+		INSERT OR REPLACE INTO github_issues (id, repository, title, state, labels, url, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+	`, issueID, repository, title, state, string(labelsJSON), url)
+	if err != nil {
+		return fmt.Errorf("failed to save issue metadata: %w", err)
+	}
+
+	return nil
+}
+
+// GetIssueMetadata retrieves GitHub issue metadata by issue ID
+func (db *DB) GetIssueMetadata(issueID string) (*IssueMetadata, error) {
+	var metadata IssueMetadata
+	var labelsJSON string
+
+	err := db.conn.QueryRow(`
+		SELECT id, repository, title, state, labels, url, updated_at, created_at
+		FROM github_issues
+		WHERE id = ?
+	`, issueID).Scan(
+		&metadata.ID,
+		&metadata.Repository,
+		&metadata.Title,
+		&metadata.State,
+		&labelsJSON,
+		&metadata.URL,
+		&metadata.UpdatedAt,
+		&metadata.CreatedAt,
+	)
+	if err == sql.ErrNoRows {
+		return nil, nil // Issue not found
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to query issue metadata: %w", err)
+	}
+
+	// Parse labels JSON
+	if err := json.Unmarshal([]byte(labelsJSON), &metadata.Labels); err != nil {
+		// If labels can't be parsed, set empty slice
+		metadata.Labels = []string{}
+	}
+
+	return &metadata, nil
+}
+
+// IsIssueMetadataStale checks if issue metadata is stale (> 10 minutes old)
+func (db *DB) IsIssueMetadataStale(issueID string) (bool, error) {
+	var updatedAt sql.NullTime
+	err := db.conn.QueryRow(`
+		SELECT updated_at FROM github_issues WHERE id = ?
+	`, issueID).Scan(&updatedAt)
+	if err == sql.ErrNoRows {
+		return true, nil // Issue not found, consider it stale
+	}
+	if err != nil {
+		return false, fmt.Errorf("failed to query issue metadata: %w", err)
+	}
+
+	if !updatedAt.Valid {
+		return true, nil // No update time, consider stale
+	}
+
+	// Check if updated more than 10 minutes ago
+	staleThreshold := 10 * time.Minute
+	return time.Since(updatedAt.Time) > staleThreshold, nil
 }
 
 // migrateEnvironmentColumns adds environment metadata columns to existing databases

@@ -75,6 +75,31 @@ jobs:
           npm run test:json 2>&1 || echo "exit_code=$?" >> $GITHUB_OUTPUT
         continue-on-error: true
       
+      - name: Extract issue number
+        id: extract-issue
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          # Extract issue number from PR title (e.g., "Fixes #123", "Closes #456")
+          PR_TITLE="${{ github.event.pull_request.title }}"
+          PR_BODY="${{ github.event.pull_request.body }}"
+          
+          # Try PR title first
+          ISSUE_ID=$(echo "$PR_TITLE" | grep -oE '(?:Fixes|Closes|Resolves)\s+#[0-9]+' | head -1 | grep -oE '[0-9]+' || echo "")
+          
+          # If not found in title, try PR body
+          if [ -z "$ISSUE_ID" ] && [ -n "$PR_BODY" ]; then
+            ISSUE_ID=$(echo "$PR_BODY" | grep -oE '(?:Fixes|Closes|Resolves)\s+#[0-9]+' | head -1 | grep -oE '[0-9]+' || echo "")
+          fi
+          
+          if [ -n "$ISSUE_ID" ]; then
+            echo "Extracted issue number: $ISSUE_ID"
+            echo "issue_id=$ISSUE_ID" >> $GITHUB_OUTPUT
+          else
+            echo "No issue number found in PR title or body"
+            echo "issue_id=" >> $GITHUB_OUTPUT
+          fi
+      
       - name: Health check backend
         if: always() && steps.jest-tests.outcome != 'cancelled'
         shell: bash
@@ -114,13 +139,23 @@ jobs:
             exit 1
           fi
           echo "Streaming results to backend..."
-          ./streamer/streamer${{ steps.binary-ext.outputs.ext }} \
+          
+          # Build streamer command with optional issue ID
+          STREAMER_CMD="./streamer/streamer${{ steps.binary-ext.outputs.ext }} \
             --file mock-project/tests/javascript/jest-results.json \
-            --backend-url "$BACKEND_URL" \
+            --backend-url \"$BACKEND_URL\" \
             --tool jest \
             --test-type unit \
             --project mock-project \
-            --pipeline-run-id ${{ github.run_id }}
+            --pipeline-run-id ${{ github.run_id }}"
+          
+          # Add issue ID if extracted
+          if [ -n "${{ steps.extract-issue.outputs.issue_id }}" ]; then
+            STREAMER_CMD="$STREAMER_CMD --github-issue-id \"${{ steps.extract-issue.outputs.issue_id }}\""
+            echo "Linking test results to GitHub issue #${{ steps.extract-issue.outputs.issue_id }}"
+          fi
+          
+          eval $STREAMER_CMD
       
       - name: Fail if tests failed
         if: steps.jest-tests.outcome == 'failure'

@@ -9,6 +9,8 @@ services:
     environment:
       - PORT=8080
       - DB_PATH=/app/data/test_results.db
+      - GITHUB_REPOSITORY=${GITHUB_REPOSITORY:-ankur22/test-management-poc}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
     volumes:
       # Persist database
       - backend-data:/app/data

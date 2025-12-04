@@ -1,11 +1,11 @@
 {
     "config": {
-        "duration": 10.106643,
+        "duration": 10.167986,
         "execution": "local",
-        "script": "// mock-project/tests/k6/load/backend-load.js\n// k6 load test for backend server endpoints\nimport http from 'k6/http';\nimport { check, sleep } from 'k6';\nimport { Gauge } from 'k6/metrics';\n\n// Custom metrics to track test suite name, test name, test type, start/end times, and pass/fail status\nconst testSuiteName = new Gauge('testsuite_name_backend_load');\nconst testName = new Gauge('testname_backend_load_test');\nconst testType = new Gauge('testtype_load');\nconst startTime = new Gauge('start_time');\nconst endTime = new Gauge('end_time');\nconst pass = new Gauge('pass');\nconst fail = new Gauge('fail');\n\n// Mock-project server URL - defaults to localhost:8082\n// Note: This is the mock-project server, not the test management backend server\nconst BASE_URL = __ENV.BACKEND_URL || 'http://localhost:8082';\n\nexport const options = {\n  // discardResponseBodies: true,\n  scenarios: {\n    contacts: {\n      executor: 'constant-vus',\n      vus: 5, // 5 virtual users (POC level - minimal load)\n      duration: '10s', // 10 seconds (POC level - minimal load)\n    },\n  },\n};\n\nexport default function () {\n  // Record test suite name, test name, test type, and start time\n  testSuiteName.add(true);\n  testName.add(true);\n  testType.add(true); // Metric name encodes test type: 'testtype_load'\n  startTime.add(Date.now());\n\n  try {\n    // Test GET / (HTML page)\n    const homeRes = http.get(`${BASE_URL}/`);\n    const homeChecks = check(homeRes, {\n      'homepage status is 200': (r) => r.status === 200,\n      'homepage response time < 500ms': (r) => r.timings.duration < 500,\n      'homepage contains Hello World': (r) => r.body.includes('Hello World'),\n    });\n\n    // Test POST /api/hello\n    const apiRes = http.post(\n      `${BASE_URL}/api/hello`,\n      JSON.stringify({ value: 'k6-test' }),\n      { headers: { 'Content-Type': 'application/json' } }\n    );\n    const apiChecks = check(apiRes, {\n      'api status is 200': (r) => r.status === 200,\n      'api response time < 500ms': (r) => r.timings.duration < 500,\n      'api returns correct value': (r) => {\n        try {\n          const body = JSON.parse(r.body);\n          return body.value === 'k6-test';\n        } catch (e) {\n          return false;\n        }\n      },\n    });\n\n    // Record pass status if all checks passed\n    if (homeChecks && apiChecks) {\n      pass.add(true);\n    } else {\n      fail.add(true);\n    }\n\n    sleep(0.5);\n  } catch (error) {\n    // Record fail status on error\n    fail.add(true);\n  } finally {\n    // Record end time\n    endTime.add(Date.now());\n  }\n}\n\n"
+        "script": "// mock-project/tests/k6/load/backend-load.js\n// k6 load test for backend server endpoints\nimport http from 'k6/http';\nimport { check, sleep } from 'k6';\nimport { Gauge } from 'k6/metrics';\n\n// Custom metrics to track test suite name, test name, test type, start/end times, and pass/fail status\nconst testSuiteName = new Gauge('testsuite_name_backend_load');\nconst testName = new Gauge('testname_backend_load_test');\nconst testType = new Gauge('testtype_load');\nconst startTime = new Gauge('start_time');\nconst endTime = new Gauge('end_time');\nconst pass = new Gauge('pass');\nconst fail = new Gauge('fail');\n\n// Mock-project server URL - defaults to localhost:8082\n// Note: This is the mock-project server, not the test management backend server\nconst BASE_URL = __ENV.BACKEND_URL || 'http://localhost:8082';\n\nexport const options = {\n  // discardResponseBodies: true,\n  scenarios: {\n    contacts: {\n      executor: 'constant-vus',\n      vus: 5, // 5 virtual users (POC level - minimal load)\n      duration: '10s', // 10 seconds (POC level - minimal load)\n    },\n  },\n};\n\nexport function setup() {\n  // Record test suite name, test name, test type, and start time\n  testSuiteName.add(true);\n  testName.add(true);\n  testType.add(true); // Metric name encodes test type: 'testtype_load'\n  startTime.add(Date.now());\n}\n\nexport default function () {\n  try {\n    // Test GET / (HTML page)\n    const homeRes = http.get(`${BASE_URL}/`);\n    const homeChecks = check(homeRes, {\n      'homepage status is 200': (r) => r.status === 200,\n      'homepage response time < 500ms': (r) => r.timings.duration < 500,\n      'homepage contains Hello World': (r) => r.body.includes('Hello World'),\n    });\n\n    // Test POST /api/hello\n    const apiRes = http.post(\n      `${BASE_URL}/api/hello`,\n      JSON.stringify({ value: 'k6-test' }),\n      { headers: { 'Content-Type': 'application/json' } }\n    );\n    const apiChecks = check(apiRes, {\n      'api status is 200': (r) => r.status === 200,\n      'api response time < 500ms': (r) => r.timings.duration < 500,\n      'api returns correct value': (r) => {\n        try {\n          const body = JSON.parse(r.body);\n          return body.value === 'k6-test';\n        } catch (e) {\n          return false;\n        }\n      },\n    });\n\n    // Record pass status if all checks passed\n    if (homeChecks && apiChecks) {\n      pass.add(true);\n    } else {\n      fail.add(true);\n    }\n\n    sleep(0.5);\n  } catch (error) {\n    // Record fail status on error\n    fail.add(true);\n  }\n}\n\nexport function teardown() {\n  // Record end time\n  endTime.add(Date.now());\n}\n\n"
     },
     "metadata": {
-        "generated_at": "2025-12-04T13:32:34.588992Z",
+        "generated_at": "2025-12-04T15:50:34.908358Z",
         "k6_version": "1.4.1"
     },
     "results": {
@@ -84,15 +84,15 @@
             },
             {
                 "contains": "time",
-                "name": "http_req_duration",
+                "name": "http_req_duration{expected_response:true}",
                 "type": "trend",
                 "values": {
-                    "avg": 1.9479150000000005,
-                    "max": 8.735,
-                    "med": 1.5710000000000002,
-                    "min": 0.473,
-                    "p90": 4.0808,
-                    "p95": 4.49375
+                    "avg": 3.260635,
+                    "max": 29.931,
+                    "med": 1.6955,
+                    "min": 0.298,
+                    "p90": 5.078400000000002,
+                    "p95": 8.544199999999892
                 }
             },
             {
@@ -107,38 +107,15 @@
             },
             {
                 "contains": "time",
-                "name": "http_req_duration{expected_response:true}",
+                "name": "http_req_duration",
                 "type": "trend",
                 "values": {
-                    "avg": 1.9479150000000005,
-                    "max": 8.735,
-                    "med": 1.5710000000000002,
-                    "min": 0.473,
-                    "p90": 4.0808,
-                    "p95": 4.49375
-                }
-            },
-            {
-                "contains": "default",
-                "name": "vus_max",
-                "type": "gauge",
-                "values": {
-                    "max": 5,
-                    "min": 5,
-                    "value": 5
-                }
-            },
-            {
-                "contains": "time",
-                "name": "iteration_duration",
-                "type": "trend",
-                "values": {
-                    "avg": 505.26954088999986,
-                    "max": 509.61775,
-                    "med": 504.9618125,
-                    "min": 502.267459,
-                    "p90": 507.96460770000004,
-                    "p95": 509.42789969999995
+                    "avg": 3.260635,
+                    "max": 29.931,
+                    "med": 1.6955,
+                    "min": 0.298,
+                    "p90": 5.078400000000002,
+                    "p95": 8.544199999999892
                 }
             },
             {
@@ -160,11 +137,26 @@
                 }
             },
             {
-                "contains": "data",
-                "name": "data_received",
-                "type": "counter",
+                "contains": "default",
+                "name": "vus_max",
+                "type": "gauge",
                 "values": {
-                    "count": 129900
+                    "max": 5,
+                    "min": 5,
+                    "value": 5
+                }
+            },
+            {
+                "contains": "time",
+                "name": "iteration_duration",
+                "type": "trend",
+                "values": {
+                    "avg": 508.2676412699999,
+                    "max": 552.662084,
+                    "med": 506.3582295,
+                    "min": 501.390625,
+                    "p90": 510.4831211,
+                    "p95": 513.1779850999999
                 }
             },
             {
@@ -173,6 +165,14 @@
                 "type": "counter",
                 "values": {
                     "count": 22100
+                }
+            },
+            {
+                "contains": "data",
+                "name": "data_received",
+                "type": "counter",
+                "values": {
+                    "count": 129900
                 }
             },
             {
@@ -190,14 +190,14 @@
                 "name": "end_time",
                 "type": "gauge",
                 "values": {
-                    "max": 1764855154585,
-                    "min": 1764855144986,
-                    "value": 1764855154585
+                    "max": 1764863434905,
+                    "min": 1764863434905,
+                    "value": 1764863434905
                 }
             },
             {
                 "contains": "default",
-                "name": "testname_backend_load_test",
+                "name": "testsuite_name_backend_load",
                 "type": "gauge",
                 "values": {
                     "max": 1,
@@ -217,22 +217,22 @@
             },
             {
                 "contains": "default",
-                "name": "start_time",
-                "type": "gauge",
-                "values": {
-                    "max": 1764855154079,
-                    "min": 1764855144480,
-                    "value": 1764855154079
-                }
-            },
-            {
-                "contains": "default",
-                "name": "testsuite_name_backend_load",
+                "name": "testname_backend_load_test",
                 "type": "gauge",
                 "values": {
                     "max": 1,
                     "min": 1,
                     "value": 1
+                }
+            },
+            {
+                "contains": "default",
+                "name": "start_time",
+                "type": "gauge",
+                "values": {
+                    "max": 1764863424738,
+                    "min": 1764863424738,
+                    "value": 1764863424738
                 }
             }
         ]

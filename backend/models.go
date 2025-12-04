@@ -37,3 +37,15 @@ type Test struct {
 	Duration int64  `json:"duration_ms"`
 	Error    string `json:"error,omitempty"`
 }
+
+// IssueMetadata represents GitHub issue metadata stored in database
+type IssueMetadata struct {
+	ID         string    `json:"id"`
+	Repository string    `json:"repository"`
+	Title      string    `json:"title"`
+	State      string    `json:"state"`
+	Labels     []string  `json:"labels"`
+	URL        string    `json:"url"`
+	UpdatedAt  time.Time `json:"updated_at"`
+	CreatedAt  time.Time `json:"created_at"`
+}
