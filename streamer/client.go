@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -16,8 +18,17 @@ func SendToBackend(normalized *NormalizedTestRun, backendURL string) error {
 		return fmt.Errorf("failed to marshal JSON: %w", err)
 	}
 
-	url := fmt.Sprintf("%s/test-results", backendURL)
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+	// Parse and normalize the backend URL to handle trailing slashes
+	parsedURL, err := url.Parse(strings.TrimRight(backendURL, "/"))
+	if err != nil {
+		return fmt.Errorf("invalid backend URL: %w", err)
+	}
+
+	// Join the path properly to avoid double slashes
+	parsedURL.Path = strings.TrimSuffix(parsedURL.Path, "/") + "/test-results"
+	fullURL := parsedURL.String()
+
+	req, err := http.NewRequest("POST", fullURL, bytes.NewBuffer(jsonData))
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
 	}
