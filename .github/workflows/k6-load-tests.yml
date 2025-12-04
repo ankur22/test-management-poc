@@ -1,0 +1,156 @@
+name: k6 Load Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+          cache-dependency-path: |
+            streamer/go.sum
+            backend/go.sum
+            mock-project/backend/go/go.sum
+      
+      - name: Build k6 from master
+        shell: bash
+        run: |
+          # Install build dependencies
+          sudo apt-get update
+          sudo apt-get install -y git make gcc
+          
+          # Clone and build k6 from master
+          git clone --depth 1 --branch master https://github.com/grafana/k6.git /tmp/k6-build
+          cd /tmp/k6-build
+          
+          # Build k6 (takes ~2-3 minutes)
+          make build
+          
+          # Install to PATH
+          sudo cp k6 /usr/local/bin/k6
+          sudo chmod +x /usr/local/bin/k6
+          
+          # Verify installation
+          k6 version
+          echo "k6 built successfully from master branch"
+      
+      - name: Build streamer
+        shell: bash
+        run: |
+          cd streamer
+          go build -o streamer .
+          chmod +x streamer
+      
+      - name: Build mock server
+        shell: bash
+        run: |
+          cd mock-project/backend/go
+          go build -o mock-server .
+          chmod +x mock-server
+      
+      - name: Start mock server
+        shell: bash
+        run: |
+          cd mock-project/backend/go
+          PORT=8082 ./mock-server &
+          echo "Mock server started in background (PID: $!)"
+          
+          # Wait for server to be ready
+          echo "Waiting for mock server to be ready..."
+          for i in {1..30}; do
+            if curl -s http://localhost:8082/ > /dev/null 2>&1; then
+              echo "✓ Mock server is ready!"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "✗ Mock server did not become ready after 30 seconds"
+              exit 1
+            fi
+            sleep 1
+          done
+      
+      - name: Validate backend URL secret
+        shell: bash
+        run: |
+          if [ -z "${{ secrets.BACKEND_URL }}" ]; then
+            echo "Error: BACKEND_URL secret is not set in GitHub repository secrets"
+            echo "Please add BACKEND_URL secret in: Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          echo "✓ BACKEND_URL secret is set"
+      
+      - name: Run k6 load tests
+        id: k6-load-tests
+        shell: bash
+        env:
+          BACKEND_URL: http://localhost:8082
+        run: |
+          cd mock-project/tests/k6/load
+          BACKEND_URL=http://localhost:8082 k6 run --summary-export=summary.json --new-machine-readable-summary=true backend-load.js 2>&1 || echo "exit_code=$?" >> $GITHUB_OUTPUT
+        continue-on-error: true
+      
+      - name: Health check backend
+        if: always() && steps.k6-load-tests.outcome != 'cancelled'
+        shell: bash
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "Error: BACKEND_URL environment variable is empty"
+            exit 1
+          fi
+          # Normalize URL (remove trailing slash)
+          HEALTH_URL="${BACKEND_URL%/}/health"
+          echo "Checking backend health at: $HEALTH_URL"
+          if curl -f -s --max-time 10 "$HEALTH_URL" > /dev/null; then
+            echo "✓ Backend is healthy and reachable"
+          else
+            echo "✗ Backend health check failed"
+            echo "  Make sure:"
+            echo "  1. Backend is running"
+            echo "  2. ngrok tunnel is active"
+            echo "  3. BACKEND_URL secret is correct: $BACKEND_URL"
+            exit 1
+          fi
+      
+      - name: Stream results to backend
+        if: always() && steps.k6-load-tests.outcome != 'cancelled'
+        shell: bash
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "Error: BACKEND_URL environment variable is empty"
+            exit 1
+          fi
+          if [ ! -f "mock-project/tests/k6/load/summary.json" ]; then
+            echo "Error: summary.json not found"
+            exit 1
+          fi
+          echo "Streaming results to backend..."
+          ./streamer/streamer \
+            --file mock-project/tests/k6/load/summary.json \
+            --backend-url "$BACKEND_URL" \
+            --tool k6 \
+            --test-type load \
+            --project mock-project \
+            --pipeline-run-id ${{ github.run_id }}
+      
+      - name: Fail if tests failed
+        if: steps.k6-load-tests.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "k6 load tests failed. Check the test output above."
+          exit 1
+
