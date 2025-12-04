@@ -23,6 +23,11 @@ Stores test run metadata:
 | duration_ms | INTEGER NOT NULL | Duration in milliseconds | From NormalizedTestRun.Duration |
 | github_issue_id | TEXT | Optional GitHub issue link | From NormalizedTestRun.GitHubIssueID |
 | pipeline_run_id | TEXT | Optional pipeline run ID | From NormalizedTestRun.PipelineRunID |
+| os | TEXT | Operating system (e.g., "linux", "darwin", "windows") | From NormalizedTestRun.Environment.OS |
+| os_version | TEXT | OS version (e.g., "Ubuntu 22.04", "macOS 14.0") | From NormalizedTestRun.Environment.OSVersion |
+| arch | TEXT | CPU architecture (e.g., "amd64", "arm64", "arm") | From NormalizedTestRun.Environment.Arch |
+| chrome_version | TEXT | Chrome version for browser tests | From NormalizedTestRun.Environment.ChromeVersion |
+| github_actions_version | TEXT | GitHub Actions runner info | From NormalizedTestRun.Environment.GitHubActionsVersion |
 | created_at | TIMESTAMP | Record creation time | Auto-generated |
 
 ### test_results
@@ -65,6 +70,12 @@ Stores individual test case results:
 - `duration_ms` - Calculated from start/end time if not provided
 - `github_issue_id` - Optional
 - `pipeline_run_id` - Optional
+- `environment` - Optional environment metadata object:
+  - `os` - Operating system (e.g., "linux", "darwin", "windows")
+  - `os_version` - OS version (e.g., "Ubuntu 22.04", "macOS 14.0")
+  - `arch` - CPU architecture (e.g., "amd64", "arm64", "arm")
+  - `chrome_version` - Chrome version (for browser tests)
+  - `github_actions_version` - GitHub Actions runner info
 - `tests` - Array of individual test results
 
 **Response:** 
@@ -83,6 +94,13 @@ Stores individual test case results:
   "start_time": "2024-01-01T10:00:00Z",
   "end_time": "2024-01-01T10:00:01Z",
   "duration_ms": 1000,
+  "environment": {
+    "os": "linux",
+    "os_version": "Ubuntu 22.04",
+    "arch": "amd64",
+    "chrome_version": "",
+    "github_actions_version": "GitHub Actions (Linux)"
+  },
   "tests": [
     {
       "name": "TestExample",

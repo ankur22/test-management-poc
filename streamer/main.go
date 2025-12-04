@@ -66,7 +66,7 @@ func main() {
 			log.Fatalf("Failed to read k6 test results: %v", readErr)
 		}
 		fmt.Printf("Read k6 test results: %d metrics\n", len(k6Summary.Results.Metrics))
-		normalized, err = NormalizeK6Results(k6Summary, *project, *testType, *githubIssueID, *pipelineRunID)
+		normalized, err = NormalizeK6Results(k6Summary, *project, *testType, *tool, *githubIssueID, *pipelineRunID)
 	default:
 		log.Fatalf("Unsupported tool: %s. Supported tools: go, jest, k6, k6-browser", *tool)
 	}

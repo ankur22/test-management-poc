@@ -210,9 +210,58 @@ if ! command -v k6 &> /dev/null; then
     echo "  Install k6: brew install k6"
     cd ../../..
 else
-    # Run k6 browser test with summary export
+    # Run k6 browser test with summary export and capture output
     echo "k6 run --summary-export=summary.json --new-machine-readable-summary=true frontend-e2e.js"
-    BACKEND_URL=http://localhost:8082 k6 run --summary-export=summary.json --new-machine-readable-summary=true frontend-e2e.js 2>&1 || true
+    
+    # Capture k6 output to both display and parse for Chrome version
+    K6_OUTPUT=$(BACKEND_URL=http://localhost:8082 k6 run --summary-export=summary.json --new-machine-readable-summary=true frontend-e2e.js 2>&1 || true)
+    
+    # Display the output
+    echo "$K6_OUTPUT"
+    
+    # Extract Chrome version from k6 logs
+    # Handle k6 structured log format: time="..." level=info msg="chrome version: 143.0.7499.40" source=console
+    CHROME_VERSION=""
+    if echo "$K6_OUTPUT" | grep -qi "chrome version:"; then
+        # Extract version from k6 structured log format: msg="chrome version: 143.0.7499.40"
+        # Pattern: look for msg="chrome version: X.X.X.X" and extract the version
+        CHROME_VERSION=$(echo "$K6_OUTPUT" | grep -i "chrome version:" | sed -E 's/.*msg="chrome version: ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)".*/\1/' | head -1)
+        
+        # If not found in structured format, try plain format: "chrome version: 120.0.6099.109"
+        if [ -z "$CHROME_VERSION" ]; then
+            CHROME_VERSION=$(echo "$K6_OUTPUT" | grep -i "chrome version:" | sed -E 's/.*[Cc]hrome [Vv]ersion:?\s*(Chromium\s+)?([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+).*/\2/' | head -1)
+        fi
+        
+        # If still empty, try extracting any version-like pattern on the same line as "chrome version"
+        if [ -z "$CHROME_VERSION" ]; then
+            CHROME_VERSION=$(echo "$K6_OUTPUT" | grep -i "chrome version" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+        fi
+        
+        if [ -n "$CHROME_VERSION" ]; then
+            echo "Extracted Chrome version from k6 logs: $CHROME_VERSION"
+        else
+            echo "Warning: Found 'chrome version:' in logs but could not extract version number"
+            echo "Debug: k6 output line with 'chrome version':"
+            echo "$K6_OUTPUT" | grep -i "chrome version" | head -1 || true
+        fi
+    else
+        echo "Warning: 'chrome version:' not found in k6 output logs"
+    fi
+    
+    # Fallback: Try to detect Chrome version on host if not found in logs
+    if [ -z "$CHROME_VERSION" ]; then
+        echo "Chrome version not found in k6 logs, trying to detect from host system..."
+        if command -v google-chrome &> /dev/null; then
+            CHROME_VERSION=$(google-chrome --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+        elif command -v chromium &> /dev/null; then
+            CHROME_VERSION=$(chromium --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+        elif command -v chromium-browser &> /dev/null; then
+            CHROME_VERSION=$(chromium-browser --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+        fi
+        if [ -n "$CHROME_VERSION" ]; then
+            echo "Detected Chrome version from host system: $CHROME_VERSION"
+        fi
+    fi
 
     if [ ! -f "summary.json" ]; then
         echo "Warning: summary.json was not created for k6 browser test"
@@ -234,12 +283,24 @@ else
         else
             echo "Found summary.json at $K6_BROWSER_DIR/summary.json"
             # Run streamer container for k6 browser tests
-            $DOCKER_COMPOSE run --rm -v "$K6_BROWSER_DIR:/k6-browser-tests:ro" streamer \
-                --file /k6-browser-tests/summary.json \
-                --backend-url http://backend:8080 \
-                --project mock-project \
-                --tool k6-browser \
-                --test-type browser
+            # Pass CHROME_VERSION as environment variable if detected
+            if [ -n "$CHROME_VERSION" ]; then
+                echo "Detected Chrome version: $CHROME_VERSION"
+                $DOCKER_COMPOSE run --rm -v "$K6_BROWSER_DIR:/k6-browser-tests:ro" -e CHROME_VERSION="$CHROME_VERSION" streamer \
+                    --file /k6-browser-tests/summary.json \
+                    --backend-url http://backend:8080 \
+                    --project mock-project \
+                    --tool k6-browser \
+                    --test-type browser
+            else
+                echo "Warning: Chrome version not detected, Chrome version will not be captured"
+                $DOCKER_COMPOSE run --rm -v "$K6_BROWSER_DIR:/k6-browser-tests:ro" streamer \
+                    --file /k6-browser-tests/summary.json \
+                    --backend-url http://backend:8080 \
+                    --project mock-project \
+                    --tool k6-browser \
+                    --test-type browser
+            fi
             
             if [ $? -eq 0 ]; then
                 echo -e "${GREEN}✓ k6 browser test results successfully streamed to backend!${NC}"

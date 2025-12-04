@@ -37,6 +37,9 @@ export default async function () {
   testType.add(true); // Metric name encodes test type: 'testtype_browser'
   startTime.add(Date.now());
 
+  // Log Chrome version for capture by test runner
+  console.log('chrome version:', browser.version());
+
   try {
     const page = await browser.newPage();
 

@@ -15,18 +15,28 @@ type GoTestEvent struct {
 // NormalizedTestRun represents the normalized test result schema
 // Aligned with backend/models.go
 type NormalizedTestRun struct {
-	ID            string    `json:"id"`
-	Project       string    `json:"project"`
-	TestSuite     string    `json:"test_suite"`
-	TestType      string    `json:"test_type"`
-	Tool          string    `json:"tool"`
-	Status        string    `json:"status"`
-	StartTime     time.Time `json:"start_time"`
-	EndTime       time.Time `json:"end_time"`
-	Duration      int64     `json:"duration_ms"`
-	Tests         []Test    `json:"tests"`
-	GitHubIssueID string    `json:"github_issue_id,omitempty"`
-	PipelineRunID string    `json:"pipeline_run_id,omitempty"`
+	ID            string           `json:"id"`
+	Project       string           `json:"project"`
+	TestSuite     string           `json:"test_suite"`
+	TestType      string           `json:"test_type"`
+	Tool          string           `json:"tool"`
+	Status        string           `json:"status"`
+	StartTime     time.Time        `json:"start_time"`
+	EndTime       time.Time        `json:"end_time"`
+	Duration      int64            `json:"duration_ms"`
+	Tests         []Test           `json:"tests"`
+	GitHubIssueID string           `json:"github_issue_id,omitempty"`
+	PipelineRunID string           `json:"pipeline_run_id,omitempty"`
+	Environment   *EnvironmentInfo `json:"environment,omitempty"`
+}
+
+// EnvironmentInfo contains metadata about the test execution environment
+type EnvironmentInfo struct {
+	OS                   string `json:"os,omitempty"`                     // e.g., "linux", "darwin", "windows"
+	OSVersion            string `json:"os_version,omitempty"`             // e.g., "Ubuntu 22.04", "macOS 14.0"
+	Arch                 string `json:"arch,omitempty"`                   // e.g., "amd64", "arm64", "arm"
+	ChromeVersion        string `json:"chrome_version,omitempty"`         // Chrome version for browser tests
+	GitHubActionsVersion string `json:"github_actions_version,omitempty"` // GitHub Actions runner info
 }
 
 // Test represents an individual test case result
