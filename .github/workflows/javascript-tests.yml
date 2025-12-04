@@ -80,16 +80,29 @@ jobs:
         if: github.event_name == 'pull_request'
         shell: bash
         run: |
-          # Extract issue number from PR title (e.g., "Fixes #123", "Closes #456")
+          # Extract issue number from PR title/body
+          # Matches: "Fixes #123", "Closes #456", "Resolves #789", "Linked to: #1", or plain "#123"
           PR_TITLE="${{ github.event.pull_request.title }}"
           PR_BODY="${{ github.event.pull_request.body }}"
           
+          # Function to extract issue number from text
+          extract_issue() {
+            local text="$1"
+            # First try specific keywords (Fixes, Closes, Resolves)
+            local issue=$(echo "$text" | grep -oE '(Fixes|Closes|Resolves|Linked to|Related to|Relates to)[[:space:]]*#[0-9]+' | grep -oE '[0-9]+' | head -1)
+            # If not found, try any # followed by digits
+            if [ -z "$issue" ]; then
+              issue=$(echo "$text" | grep -oE '#[0-9]+' | grep -oE '[0-9]+' | head -1)
+            fi
+            echo "$issue"
+          }
+          
           # Try PR title first
-          ISSUE_ID=$(echo "$PR_TITLE" | grep -oE '(?:Fixes|Closes|Resolves)\s+#[0-9]+' | head -1 | grep -oE '[0-9]+' || echo "")
+          ISSUE_ID=$(extract_issue "$PR_TITLE")
           
           # If not found in title, try PR body
           if [ -z "$ISSUE_ID" ] && [ -n "$PR_BODY" ]; then
-            ISSUE_ID=$(echo "$PR_BODY" | grep -oE '(?:Fixes|Closes|Resolves)\s+#[0-9]+' | head -1 | grep -oE '[0-9]+' || echo "")
+            ISSUE_ID=$(extract_issue "$PR_BODY")
           fi
           
           if [ -n "$ISSUE_ID" ]; then

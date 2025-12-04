@@ -6,14 +6,14 @@
 ---
 
 ## Milestone 0: Foundation & Planning ✅
-**Status:** In Progress  
+**Status:** ✅ Completed  
 **Goal:** Define MVP scope and create implementation plan
 
 ### Deliverables
 - [x] Agent definitions created
 - [x] Milestones document created
-- [ ] MVP requirements finalized
-- [ ] Tech stack decisions confirmed
+- [x] MVP requirements finalized
+- [x] Tech stack decisions confirmed
 
 ### Questions to Answer
 - Why do we need this system? → To aggregate test results from multiple tools
@@ -248,14 +248,14 @@ This proves the system's extensibility - the normalization logic in the streamin
 **Agent:** `@fullstack-agent`  
 **Why:** Need to test the JavaScript functionality in the HTML page (textbox enable/disable, async POST, greeting update)  
 **Deliverables:**
-- [ ] JavaScript test framework setup (Jest or similar)
-- [ ] Tests for HTML page JavaScript functionality:
-  - [ ] Submit button disabled when textbox is empty
-  - [ ] Submit button enabled when textbox has value
-  - [ ] Async POST request to /api/hello works
-  - [ ] Greeting updates correctly on successful response
-  - [ ] Error handling works correctly
-- [ ] Tests output JSON format compatible with streamer
+- [x] JavaScript test framework setup (Jest or similar)
+- [x] Tests for HTML page JavaScript functionality:
+  - [x] Submit button disabled when textbox is empty
+  - [x] Submit button enabled when textbox has value
+  - [x] Async POST request to /api/hello works
+  - [x] Greeting updates correctly on successful response
+  - [x] Error handling works correctly
+- [x] Tests output JSON format compatible with streamer
 
 **Test Framework:** Jest (or similar - keep it simple)
 **Test Location:** `mock-project/tests/javascript/`
@@ -274,15 +274,15 @@ This proves the system's extensibility - the normalization logic in the streamin
 **Agent:** `@fullstack-agent`  
 **Why:** Need to test the webpage functionality end-to-end using k6 browser  
 **Deliverables:**
-- [ ] k6 browser test script that:
-  - [ ] Loads the HTML page
-  - [ ] Verifies initial state (greeting shows "Hello World", submit button disabled)
-  - [ ] Enters text in textbox
-  - [ ] Verifies submit button becomes enabled
-  - [ ] Clicks submit button
-  - [ ] Verifies greeting updates to "Hello {value}"
-  - [ ] Handles error cases (if backend is down)
-- [ ] Test script outputs JSON format compatible with streamer
+- [x] k6 browser test script that:
+  - [x] Loads the HTML page
+  - [x] Verifies initial state (greeting shows "Hello World", submit button disabled)
+  - [x] Enters text in textbox
+  - [x] Verifies submit button becomes enabled
+  - [x] Clicks submit button
+  - [x] Verifies greeting updates to "Hello {value}"
+  - [x] Handles error cases (if backend is down)
+- [x] Test script outputs JSON format compatible with streamer
 
 **Test Location:** `mock-project/tests/k6/browser/`
 
@@ -300,12 +300,12 @@ This proves the system's extensibility - the normalization logic in the streamin
 **Agent:** `@fullstack-agent`  
 **Why:** Need to verify backend can handle load (even tiny load is fine for POC)  
 **Deliverables:**
-- [ ] k6 load test script that:
-  - [ ] Tests GET / endpoint (HTML page)
-  - [ ] Tests POST /api/hello endpoint
-  - [ ] Uses minimal load (e.g., 5-10 VUs for 30 seconds - POC level)
-  - [ ] Includes basic checks (status codes, response times)
-- [ ] Test script outputs JSON format compatible with streamer
+- [x] k6 load test script that:
+  - [x] Tests GET / endpoint (HTML page)
+  - [x] Tests POST /api/hello endpoint
+  - [x] Uses minimal load (e.g., 5-10 VUs for 30 seconds - POC level)
+  - [x] Includes basic checks (status codes, response times)
+- [x] Test script outputs JSON format compatible with streamer
 
 **Test Location:** `mock-project/tests/k6/load/`
 
@@ -323,14 +323,14 @@ This proves the system's extensibility - the normalization logic in the streamin
 **Agent:** `@test-streaming-agent`  
 **Why:** Need to normalize JavaScript, k6 browser, and k6 load test results to the unified schema  
 **Deliverables:**
-- [ ] Normalization logic for Jest JSON output
-- [ ] Normalization logic for k6 browser JSON output
-- [ ] Normalization logic for k6 load JSON output
-- [ ] Update streamer CLI to support new test types:
-  - [ ] `--tool jest` for JavaScript tests
-  - [ ] `--tool k6-browser` for k6 browser tests
-  - [ ] `--tool k6` for k6 load tests
-- [ ] Ensure normalization happens in client (extensibility principle)
+- [x] Normalization logic for Jest JSON output
+- [x] Normalization logic for k6 browser JSON output
+- [x] Normalization logic for k6 load JSON output
+- [x] Update streamer CLI to support new test types:
+  - [x] `--tool jest` for JavaScript tests
+  - [x] `--tool k6-browser` for k6 browser tests
+  - [x] `--tool k6` for k6 load tests
+- [x] Ensure normalization happens in client (extensibility principle)
 
 **Normalization Examples:**
 
@@ -380,9 +380,9 @@ This proves the system's extensibility - the normalization logic in the streamin
 **Agent:** `@grafana-agent`  
 **Why:** Need to visualize test results from new test types  
 **Deliverables:**
-- [ ] Update dashboard to show test results by tool (go, jest, k6, k6-browser)
-- [ ] Add filter/breakdown by test type (unit, browser, load)
-- [ ] Ensure all test types are visible in test suites overview
+- [x] Update dashboard to show test results by tool (go, jest, k6, k6-browser)
+- [x] Add filter/breakdown by test type (unit, browser, load)
+- [x] Ensure all test types are visible in test suites overview
 
 **Acceptance Criteria:**
 - Dashboard shows test results from all test types
@@ -415,7 +415,7 @@ This proves the system's extensibility - the normalization logic in the streamin
 ---
 
 ## Milestone 3: CI/CD Integration 🎯
-**Status:** Not Started  
+**Status:** ✅ Completed  
 **Goal:** Automate test execution and result streaming through GitHub Actions workflows
 
 ### Why This Milestone?
@@ -444,17 +444,17 @@ This automates the test execution and result streaming process, making it part o
 **Agent:** `@github-actions-agent`  
 **Why:** Need to automate test execution and result streaming in CI/CD  
 **Deliverables:**
-- [ ] GitHub Actions workflow files in `.github/workflows/`
-- [ ] Workflow for Go tests
-- [ ] Workflow for JavaScript tests
-- [ ] Workflow for k6 load tests
-- [ ] Workflow for k6 browser tests
-- [ ] Basic workflow structure with:
-  - [ ] Checkout code
-  - [ ] Setup test environment (Go, Node.js, k6)
-  - [ ] Run tests and capture output
-  - [ ] Stream results to backend
-  - [ ] Handle failures gracefully
+- [x] GitHub Actions workflow files in `.github/workflows/`
+- [x] Workflow for Go tests
+- [x] Workflow for JavaScript tests
+- [x] Workflow for k6 load tests
+- [x] Workflow for k6 browser tests
+- [x] Basic workflow structure with:
+  - [x] Checkout code
+  - [x] Setup test environment (Go, Node.js, k6)
+  - [x] Run tests and capture output
+  - [x] Stream results to backend
+  - [x] Handle failures gracefully
 
 **Workflow Structure:**
 ```yaml
@@ -497,11 +497,11 @@ jobs:
 **Agent:** `@backend-agent` + `@github-actions-agent`  
 **Why:** Need to link test results to specific CI/CD pipeline runs for traceability  
 **Deliverables:**
-- [ ] Extend database schema to store `pipeline_run_id` (if not already present)
-- [ ] Update streamer to accept `--pipeline-run-id` parameter
-- [ ] Extract pipeline run ID from GitHub Actions environment variables
-- [ ] Include pipeline run ID in normalized test results
-- [ ] Update Grafana dashboard to show pipeline run ID
+- [x] Extend database schema to store `pipeline_run_id` (if not already present)
+- [x] Update streamer to accept `--pipeline-run-id` parameter
+- [x] Extract pipeline run ID from GitHub Actions environment variables
+- [x] Include pipeline run ID in normalized test results
+- [x] Update Grafana dashboard to show pipeline run ID
 
 **Database Schema Update:**
 ```sql
@@ -539,11 +539,11 @@ jobs:
 **Agent:** `@backend-agent`  
 **Why:** Backend needs to be accessible from GitHub Actions runners  
 **Deliverables:**
-- [ ] Backend deployment strategy (tunneling service for local development)
-- [ ] Backend URL configuration for GitHub Actions
-- [ ] Health check endpoint verification
-- [ ] Tunneling service setup (ngrok/Cloudflare Tunnel)
-- [ ] GitHub Secrets configuration
+- [x] Backend deployment strategy (tunneling service for local development)
+- [x] Backend URL configuration for GitHub Actions
+- [x] Health check endpoint verification
+- [x] Tunneling service setup (ngrok/Cloudflare Tunnel)
+- [x] GitHub Secrets configuration
 
 **Options:**
 1. **Tunneling Service (Recommended for POC):** Use ngrok/Cloudflare Tunnel to expose local backend
@@ -580,13 +580,13 @@ jobs:
 **Agent:** `@github-actions-agent`  
 **Why:** Need to provide feedback on test execution status  
 **Deliverables:**
-- [ ] Workflow status reflects test results (pass/fail)
-- [ ] Basic error handling and reporting
-- [ ] Workflow continues even if streaming fails (don't fail workflow on backend issues)
+- [x] Workflow status reflects test results (pass/fail)
+- [x] Basic error handling and reporting
+- [x] Workflow fails if backend is unreachable (streaming step fails)
 
 **Workflow Behavior:**
 - If tests fail → workflow fails
-- If tests pass but streaming fails → workflow passes but logs warning
+- If tests pass but streaming fails → workflow fails (backend must be reachable)
 - If tests pass and streaming succeeds → workflow passes
 
 **Acceptance Criteria:**
@@ -619,12 +619,12 @@ jobs:
 ## Milestone 3 Success Criteria
 
 **Definition of Done:**
-- [ ] GitHub Actions workflows exist for all test types
-- [ ] Workflows run automatically on push/PR
-- [ ] Tests execute successfully in CI environment
-- [ ] Results are streamed to backend automatically
-- [ ] Pipeline run IDs are tracked and visible in Grafana
-- [ ] End-to-end flow works: `push code → GitHub Actions → run tests → stream results → backend → grafana`
+- [x] GitHub Actions workflows exist for all test types
+- [x] Workflows run automatically on push/PR
+- [x] Tests execute successfully in CI environment
+- [x] Results are streamed to backend automatically
+- [x] Pipeline run IDs are tracked and visible in Grafana
+- [x] End-to-end flow works: `push code → GitHub Actions → run tests → stream results → backend → grafana`
 
 **Manual Test Flow:**
 1. Push code to repository
@@ -637,7 +637,7 @@ jobs:
 ---
 
 ## Milestone 4: GitHub Issue Integration 🎯
-**Status:** Not Started  
+**Status:** ✅ Completed  
 **Goal:** Link test results to GitHub issues for traceability and issue tracking integration
 
 ### Why This Milestone?
@@ -667,11 +667,11 @@ This enables teams to track which tests are related to specific GitHub issues, m
 **Agent:** `@test-streaming-agent` + `@backend-agent`  
 **Why:** Need to capture GitHub issue number when streaming test results  
 **Deliverables:**
-- [ ] Extend streamer CLI to accept `--github-issue-id` parameter
-- [ ] Update database schema to store `github_issue_id` (if not already present)
-- [ ] Include GitHub issue ID in normalized test results
-- [ ] Support issue number extraction from environment variables (e.g., `GITHUB_ISSUE_ID`)
-- [ ] Update GitHub Actions workflows to pass issue number when available
+- [x] Extend streamer CLI to accept `--github-issue-id` parameter
+- [x] Update database schema to store `github_issue_id` (if not already present)
+- [x] Include GitHub issue ID in normalized test results
+- [x] Support issue number extraction from environment variables (e.g., `GITHUB_ISSUE_ID`)
+- [x] Update GitHub Actions workflows to pass issue number when available
 
 **Database Schema:**
 ```sql
@@ -709,11 +709,11 @@ This enables teams to track which tests are related to specific GitHub issues, m
 **Agent:** `@backend-agent` + `@github-api-agent`  
 **Why:** Need to fetch issue metadata (title, status, labels) from GitHub API to display in dashboard  
 **Deliverables:**
-- [ ] GitHub API client in backend (using GitHub REST API)
-- [ ] Endpoint to fetch issue metadata: `GET /api/issues/:issue_id`
-- [ ] Cache issue metadata to reduce API calls
-- [ ] Handle GitHub API rate limits gracefully
-- [ ] Support GitHub Personal Access Token authentication
+- [x] GitHub API client in backend (using GitHub REST API)
+- [x] Endpoint to fetch issue metadata: `GET /api/issues/:issue_id`
+- [x] Cache issue metadata to reduce API calls
+- [x] Handle GitHub API rate limits gracefully
+- [x] Support GitHub Personal Access Token authentication
 
 **GitHub API Endpoint:**
 ```
@@ -759,10 +759,10 @@ GET https://api.github.com/repos/:owner/:repo/issues/:issue_number
 **Agent:** `@backend-agent`  
 **Why:** Need to store issue metadata in database for faster dashboard queries  
 **Deliverables:**
-- [ ] Database table for issue metadata: `github_issues`
-- [ ] Store issue title, state, labels, URL
-- [ ] Update issue metadata when fetching from GitHub API
-- [ ] Query issue metadata when displaying test results
+- [x] Database table for issue metadata: `github_issues`
+- [x] Store issue title, state, labels, URL
+- [x] Update issue metadata when fetching from GitHub API
+- [x] Query issue metadata when displaying test results
 
 **Database Schema:**
 ```sql
@@ -793,16 +793,13 @@ CREATE TABLE IF NOT EXISTS github_issues (
 
 ---
 
-### 4.4 Grafana Dashboard Updates for Issue Linking
-**Agent:** `@grafana-agent`  
-**Why:** Need to display issue information and provide clickable links in dashboards  
 **Deliverables:**
-- [ ] Add GitHub issue ID column to test results tables
-- [ ] Add issue title column (from cached metadata)
-- [ ] Add issue state column (open/closed)
-- [ ] Add clickable link from issue ID to GitHub issue
+- [x] Add GitHub issue ID column to test results tables
+- [x] Add issue title column (from cached metadata)
+- [x] Add issue state column (open/closed)
+- [x] Add clickable link from issue ID to GitHub issue
 - [ ] Add issue labels display (optional, can be deferred)
-- [ ] Update test suite detail dashboard to show issue information
+- [x] Update test suite detail dashboard to show issue information
 
 **Dashboard Updates:**
 - **Test Suites Overview Dashboard:**
@@ -849,11 +846,11 @@ WHERE tr.created_at >= datetime('now', '-30 days')
 **Agent:** `@github-actions-agent`  
 **Why:** Need to automatically extract issue number from PR context and pass to streamer  
 **Deliverables:**
-- [ ] Extract issue number from PR title/body (e.g., "Fixes #123", "Closes #456")
+- [x] Extract issue number from PR title/body (e.g., "Fixes #123", "Closes #456")
 - [ ] Extract issue number from commit messages (optional)
-- [ ] Pass issue number to streamer via `--github-issue-id` parameter
-- [ ] Handle cases where no issue number is found (optional parameter)
-- [ ] Support multiple issue numbers (use first one found, or comma-separated)
+- [x] Pass issue number to streamer via `--github-issue-id` parameter
+- [x] Handle cases where no issue number is found (optional parameter)
+- [x] Support multiple issue numbers (use first one found)
 
 **Issue Number Extraction:**
 - Parse PR title for patterns: `Fixes #123`, `Closes #456`, `Resolves #789`
@@ -925,14 +922,14 @@ WHERE tr.created_at >= datetime('now', '-30 days')
 ## Milestone 4 Success Criteria
 
 **Definition of Done:**
-- [ ] Streamer accepts `--github-issue-id` parameter
-- [ ] GitHub issue ID is stored in database with test results
-- [ ] Backend can fetch issue metadata from GitHub API
-- [ ] Issue metadata is cached and stored in database
-- [ ] Grafana dashboards display issue information
-- [ ] Clickable links from dashboard to GitHub issues work
-- [ ] GitHub Actions workflows extract issue numbers from PR titles
-- [ ] End-to-end flow works: `PR with "Fixes #123" → GitHub Actions → extract issue → stream results → backend → fetch metadata → grafana → clickable link`
+- [x] Streamer accepts `--github-issue-id` parameter
+- [x] GitHub issue ID is stored in database with test results
+- [x] Backend can fetch issue metadata from GitHub API
+- [x] Issue metadata is cached and stored in database
+- [x] Grafana dashboards display issue information
+- [x] Clickable links from dashboard to GitHub issues work
+- [x] GitHub Actions workflows extract issue numbers from PR titles
+- [x] End-to-end flow works: `PR with "Fixes #123" → GitHub Actions → extract issue → stream results → backend → fetch metadata → grafana → clickable link`
 
 **Manual Test Flow:**
 1. Create PR with title "Fixes #123" (or use existing issue)
@@ -985,8 +982,10 @@ WHERE tr.created_at >= datetime('now', '-30 days')
 ### Decisions Made
 - Start with SQLite (can upgrade later)
 - Use Go for backend and streaming tool
-- Manual execution for MVP (no CI/CD yet)
+- CI/CD integration via GitHub Actions (completed in Milestone 3)
 - Single project focus (no multi-project yet)
+- Normalization happens in client (extensibility principle)
+- Issue metadata cached for 10 minutes to reduce API calls
 
 ---
 
