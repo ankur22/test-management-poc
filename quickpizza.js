@@ -22,11 +22,14 @@ export const options = {
   },
 }
 
-export default async function () {
+export function setup() {
   testSuiteName.add(true);
   testName.add(true);
   testType.add(true);
   startTime.add(Date.now());
+}
+
+export default async function () {
   console.log('chrome version:', browser.version());
 
   try {
@@ -43,7 +46,9 @@ export default async function () {
     pass.add(true);
   } catch (error) {
     fail.add(true);
-  } finally {
-    endTime.add(Date.now());
   }
+}
+
+export function teardown() {
+  endTime.add(Date.now());
 }
