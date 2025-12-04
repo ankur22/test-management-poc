@@ -9,7 +9,10 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -26,45 +29,106 @@ jobs:
       - name: Build k6 from master
         shell: bash
         run: |
-          # Install build dependencies
-          sudo apt-get update
-          sudo apt-get install -y git make gcc
+          # Install build dependencies (platform-specific)
+          if [[ "${{ matrix.os }}" == "ubuntu-latest" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y git make gcc
+            BUILD_DIR="/tmp/k6-build"
+            INSTALL_PATH="/usr/local/bin/k6"
+          elif [[ "${{ matrix.os }}" == "macos-latest" ]]; then
+            # macOS has git and make by default, but may need gcc via Xcode Command Line Tools
+            if ! command -v gcc &> /dev/null; then
+              xcode-select --install || true
+            fi
+            BUILD_DIR="/tmp/k6-build"
+            INSTALL_PATH="/usr/local/bin/k6"
+          else
+            # Windows - use Git Bash paths
+            BUILD_DIR="/tmp/k6-build"
+            INSTALL_DIR="$HOME/k6-bin"
+            # Windows has git and make available via Git Bash
+            # gcc might need MinGW or we can use go build directly
+          fi
           
           # Clone and build k6 from master
-          git clone --depth 1 --branch master https://github.com/grafana/k6.git /tmp/k6-build
-          cd /tmp/k6-build
+          git clone --depth 1 --branch master https://github.com/grafana/k6.git "$BUILD_DIR"
+          cd "$BUILD_DIR"
           
           # Build k6 (takes ~2-3 minutes)
-          make build
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            # On Windows, try to use make if available, otherwise build directly with go
+            if command -v make &> /dev/null && make build 2>/dev/null; then
+              echo "Built k6 using make"
+            else
+              # Fallback: build directly with go
+              echo "Building k6 directly with go build..."
+              go build -o k6.exe ./cmd/k6
+            fi
+          else
+            make build
+          fi
           
           # Install to PATH
-          sudo cp k6 /usr/local/bin/k6
-          sudo chmod +x /usr/local/bin/k6
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            # Windows: create bin directory and add to PATH
+            mkdir -p "$INSTALL_DIR"
+            if [ -f k6.exe ]; then
+              cp k6.exe "$INSTALL_DIR/k6.exe"
+            elif [ -f k6 ]; then
+              cp k6 "$INSTALL_DIR/k6.exe"
+            fi
+            # Add to PATH for current session
+            echo "$INSTALL_DIR" >> $GITHUB_PATH
+            export PATH="$INSTALL_DIR:$PATH"
+          else
+            sudo cp k6 "$INSTALL_PATH"
+            sudo chmod +x "$INSTALL_PATH"
+          fi
           
           # Verify installation
-          k6 version
+          k6 version || ./k6 version || ./k6.exe version || "$INSTALL_DIR/k6.exe" version
           echo "k6 built successfully from master branch"
+      
+      - name: Set binary extension
+        id: binary-ext
+        shell: bash
+        run: |
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            echo "ext=.exe" >> $GITHUB_OUTPUT
+          else
+            echo "ext=" >> $GITHUB_OUTPUT
+          fi
       
       - name: Build streamer
         shell: bash
         run: |
           cd streamer
-          go build -o streamer .
-          chmod +x streamer
+          go build -o streamer${{ steps.binary-ext.outputs.ext }} .
+          if [[ "${{ matrix.os }}" != "windows-latest" ]]; then
+            chmod +x streamer
+          fi
       
       - name: Build mock server
         shell: bash
         run: |
           cd mock-project/backend/go
-          go build -o mock-server .
-          chmod +x mock-server
+          go build -o mock-server${{ steps.binary-ext.outputs.ext }} .
+          if [[ "${{ matrix.os }}" != "windows-latest" ]]; then
+            chmod +x mock-server
+          fi
       
       - name: Start mock server
         shell: bash
         run: |
           cd mock-project/backend/go
-          PORT=8082 ./mock-server &
-          echo "Mock server started in background (PID: $!)"
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            # Windows: start in background using start command
+            PORT=8082 ./mock-server.exe &
+            echo "Mock server started in background (PID: $!)"
+          else
+            PORT=8082 ./mock-server &
+            echo "Mock server started in background (PID: $!)"
+          fi
           
           # Wait for server to be ready
           echo "Waiting for mock server to be ready..."
@@ -139,7 +203,7 @@ jobs:
             exit 1
           fi
           echo "Streaming results to backend..."
-          ./streamer/streamer \
+          ./streamer/streamer${{ steps.binary-ext.outputs.ext }} \
             --file mock-project/tests/k6/load/summary.json \
             --backend-url "$BACKEND_URL" \
             --tool k6 \
