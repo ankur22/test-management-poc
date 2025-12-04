@@ -24,6 +24,7 @@ jobs:
           cache-dependency-path: |
             streamer/go.sum
             backend/go.sum
+            mock-project/backend/go/go.sum
       
       - name: Set binary extension
         id: binary-ext
