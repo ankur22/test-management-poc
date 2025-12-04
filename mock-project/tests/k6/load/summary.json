@@ -1,11 +1,11 @@
 {
     "config": {
-        "duration": 10.083047,
+        "duration": 10.106643,
         "execution": "local",
         "script": "// mock-project/tests/k6/load/backend-load.js\n// k6 load test for backend server endpoints\nimport http from 'k6/http';\nimport { check, sleep } from 'k6';\nimport { Gauge } from 'k6/metrics';\n\n// Custom metrics to track test suite name, test name, test type, start/end times, and pass/fail status\nconst testSuiteName = new Gauge('testsuite_name_backend_load');\nconst testName = new Gauge('testname_backend_load_test');\nconst testType = new Gauge('testtype_load');\nconst startTime = new Gauge('start_time');\nconst endTime = new Gauge('end_time');\nconst pass = new Gauge('pass');\nconst fail = new Gauge('fail');\n\n// Mock-project server URL - defaults to localhost:8082\n// Note: This is the mock-project server, not the test management backend server\nconst BASE_URL = __ENV.BACKEND_URL || 'http://localhost:8082';\n\nexport const options = {\n  // discardResponseBodies: true,\n  scenarios: {\n    contacts: {\n      executor: 'constant-vus',\n      vus: 5, // 5 virtual users (POC level - minimal load)\n      duration: '10s', // 10 seconds (POC level - minimal load)\n    },\n  },\n};\n\nexport default function () {\n  // Record test suite name, test name, test type, and start time\n  testSuiteName.add(true);\n  testName.add(true);\n  testType.add(true); // Metric name encodes test type: 'testtype_load'\n  startTime.add(Date.now());\n\n  try {\n    // Test GET / (HTML page)\n    const homeRes = http.get(`${BASE_URL}/`);\n    const homeChecks = check(homeRes, {\n      'homepage status is 200': (r) => r.status === 200,\n      'homepage response time < 500ms': (r) => r.timings.duration < 500,\n      'homepage contains Hello World': (r) => r.body.includes('Hello World'),\n    });\n\n    // Test POST /api/hello\n    const apiRes = http.post(\n      `${BASE_URL}/api/hello`,\n      JSON.stringify({ value: 'k6-test' }),\n      { headers: { 'Content-Type': 'application/json' } }\n    );\n    const apiChecks = check(apiRes, {\n      'api status is 200': (r) => r.status === 200,\n      'api response time < 500ms': (r) => r.timings.duration < 500,\n      'api returns correct value': (r) => {\n        try {\n          const body = JSON.parse(r.body);\n          return body.value === 'k6-test';\n        } catch (e) {\n          return false;\n        }\n      },\n    });\n\n    // Record pass status if all checks passed\n    if (homeChecks && apiChecks) {\n      pass.add(true);\n    } else {\n      fail.add(true);\n    }\n\n    sleep(0.5);\n  } catch (error) {\n    // Record fail status on error\n    fail.add(true);\n  } finally {\n    // Record end time\n    endTime.add(Date.now());\n  }\n}\n\n"
     },
     "metadata": {
-        "generated_at": "2025-12-04T13:20:11.350363Z",
+        "generated_at": "2025-12-04T13:32:34.588992Z",
         "k6_version": "1.4.1"
     },
     "results": {
@@ -75,19 +75,6 @@
         },
         "metrics": [
             {
-                "contains": "time",
-                "name": "http_req_duration{expected_response:true}",
-                "type": "trend",
-                "values": {
-                    "avg": 1.3482000000000003,
-                    "max": 4.996,
-                    "med": 1.0154999999999998,
-                    "min": 0.312,
-                    "p90": 2.2125,
-                    "p95": 4.5412
-                }
-            },
-            {
                 "contains": "default",
                 "name": "http_reqs",
                 "type": "counter",
@@ -100,12 +87,12 @@
                 "name": "http_req_duration",
                 "type": "trend",
                 "values": {
-                    "avg": 1.3482000000000003,
-                    "max": 4.996,
-                    "med": 1.0154999999999998,
-                    "min": 0.312,
-                    "p90": 2.2125,
-                    "p95": 4.5412
+                    "avg": 1.9479150000000005,
+                    "max": 8.735,
+                    "med": 1.5710000000000002,
+                    "min": 0.473,
+                    "p90": 4.0808,
+                    "p95": 4.49375
                 }
             },
             {
@@ -120,15 +107,38 @@
             },
             {
                 "contains": "time",
+                "name": "http_req_duration{expected_response:true}",
+                "type": "trend",
+                "values": {
+                    "avg": 1.9479150000000005,
+                    "max": 8.735,
+                    "med": 1.5710000000000002,
+                    "min": 0.473,
+                    "p90": 4.0808,
+                    "p95": 4.49375
+                }
+            },
+            {
+                "contains": "default",
+                "name": "vus_max",
+                "type": "gauge",
+                "values": {
+                    "max": 5,
+                    "min": 5,
+                    "value": 5
+                }
+            },
+            {
+                "contains": "time",
                 "name": "iteration_duration",
                 "type": "trend",
                 "values": {
-                    "avg": 504.1246312399998,
-                    "max": 511.21725,
-                    "med": 503.527312,
-                    "min": 501.18825,
-                    "p90": 506.6266708,
-                    "p95": 507.7188628
+                    "avg": 505.26954088999986,
+                    "max": 509.61775,
+                    "med": 504.9618125,
+                    "min": 502.267459,
+                    "p90": 507.96460770000004,
+                    "p95": 509.42789969999995
                 }
             },
             {
@@ -150,13 +160,11 @@
                 }
             },
             {
-                "contains": "default",
-                "name": "vus_max",
-                "type": "gauge",
+                "contains": "data",
+                "name": "data_received",
+                "type": "counter",
                 "values": {
-                    "max": 5,
-                    "min": 5,
-                    "value": 5
+                    "count": 129900
                 }
             },
             {
@@ -168,16 +176,28 @@
                 }
             },
             {
-                "contains": "data",
-                "name": "data_received",
-                "type": "counter",
+                "contains": "default",
+                "name": "pass",
+                "type": "gauge",
                 "values": {
-                    "count": 129900
+                    "max": 1,
+                    "min": 1,
+                    "value": 1
                 }
             },
             {
                 "contains": "default",
-                "name": "pass",
+                "name": "end_time",
+                "type": "gauge",
+                "values": {
+                    "max": 1764855154585,
+                    "min": 1764855144986,
+                    "value": 1764855154585
+                }
+            },
+            {
+                "contains": "default",
+                "name": "testname_backend_load_test",
                 "type": "gauge",
                 "values": {
                     "max": 1,
@@ -197,42 +217,22 @@
             },
             {
                 "contains": "default",
+                "name": "start_time",
+                "type": "gauge",
+                "values": {
+                    "max": 1764855154079,
+                    "min": 1764855144480,
+                    "value": 1764855154079
+                }
+            },
+            {
+                "contains": "default",
                 "name": "testsuite_name_backend_load",
                 "type": "gauge",
                 "values": {
                     "max": 1,
                     "min": 1,
                     "value": 1
-                }
-            },
-            {
-                "contains": "default",
-                "name": "testname_backend_load_test",
-                "type": "gauge",
-                "values": {
-                    "max": 1,
-                    "min": 1,
-                    "value": 1
-                }
-            },
-            {
-                "contains": "default",
-                "name": "end_time",
-                "type": "gauge",
-                "values": {
-                    "max": 1764854411349,
-                    "min": 1764854401777,
-                    "value": 1764854411349
-                }
-            },
-            {
-                "contains": "default",
-                "name": "start_time",
-                "type": "gauge",
-                "values": {
-                    "max": 1764854410847,
-                    "min": 1764854401266,
-                    "value": 1764854410847
                 }
             }
         ]
