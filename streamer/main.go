@@ -17,7 +17,7 @@ func main() {
 		project       = flag.String("project", "", "Project name (default: 'default')")
 		tool          = flag.String("tool", "go", "Test tool: go, jest, k6, k6-browser")
 		testType      = flag.String("test-type", "unit", "Test type: unit, integration, load, browser")
-		githubIssueID = flag.String("github-issue-id", "", "GitHub issue ID (optional)")
+		githubIssueID = flag.String("github-issue-id", "", "GitHub issue ID (optional, can also use GITHUB_ISSUE_ID env var)")
 		pipelineRunID = flag.String("pipeline-run-id", "", "Pipeline run ID (optional)")
 	)
 	flag.Parse()
@@ -26,6 +26,13 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error: --file is required\n")
 		flag.Usage()
 		os.Exit(1)
+	}
+
+	// Support GitHub issue ID from environment variable if not provided via flag
+	if *githubIssueID == "" {
+		if envIssueID := os.Getenv("GITHUB_ISSUE_ID"); envIssueID != "" {
+			*githubIssueID = envIssueID
+		}
 	}
 
 	// Validate backend URL

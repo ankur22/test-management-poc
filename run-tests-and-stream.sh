@@ -20,6 +20,27 @@ NC='\033[0m' # No Color
 BACKEND_URL="${BACKEND_URL:-https://supermasculine-heteroecious-warner.ngrok-free.dev}"
 echo -e "${YELLOW}Using backend URL: ${BACKEND_URL}${NC}"
 
+# GitHub API configuration
+# GITHUB_REPOSITORY: Repository in "owner/repo" format (required for issue metadata)
+# GITHUB_TOKEN: GitHub Personal Access Token (optional but recommended for higher rate limits)
+GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-ankur22/test-management-poc}"
+GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+
+# Export for docker-compose
+export GITHUB_REPOSITORY
+export GITHUB_TOKEN
+
+echo -e "${YELLOW}GitHub Repository: ${GITHUB_REPOSITORY}${NC}"
+if [ -n "$GITHUB_TOKEN" ]; then
+    echo -e "${GREEN}✓ GitHub token is set${NC}"
+else
+    echo -e "${YELLOW}⚠ GitHub token not set (optional, but recommended for higher API rate limits)${NC}"
+    echo "  Set GITHUB_TOKEN environment variable to increase GitHub API rate limits"
+    echo "  Without token: 60 requests/hour"
+    echo "  With token: 5,000 requests/hour"
+    echo ""
+fi
+
 # Verify backend is accessible via tunnel
 echo -e "${YELLOW}Verifying backend connectivity via tunnel...${NC}"
 if curl -s -f "$BACKEND_URL/health" > /dev/null 2>&1; then
@@ -54,6 +75,13 @@ echo -e "${YELLOW}Checking services...${NC}"
 if ! $DOCKER_COMPOSE ps backend | grep -q "Up"; then
     echo "Backend service is not running. Starting services..."
     $DOCKER_COMPOSE up -d backend grafana
+    echo "Waiting for backend to be healthy..."
+    sleep 5
+else
+    # Backend is running, but we should restart it if GitHub env vars changed
+    # Docker Compose will pick up the new environment variables
+    echo "Backend service is running. Restarting to pick up GitHub API configuration..."
+    $DOCKER_COMPOSE restart backend
     echo "Waiting for backend to be healthy..."
     sleep 5
 fi
