@@ -54,6 +54,7 @@ func (db *DB) initSchema() error {
 		chrome_version TEXT,
 		github_actions_version TEXT,
 		github_repository TEXT,
+		git_branch TEXT,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
 
@@ -179,7 +180,7 @@ func (db *DB) IsIssueMetadataStale(issueID string) (bool, error) {
 func (db *DB) migrateEnvironmentColumns() error {
 	// SQLite doesn't support adding multiple columns in one ALTER TABLE
 	// We need to add them one by one, but only if they don't exist
-	columns := []string{"os", "os_version", "arch", "chrome_version", "github_actions_version", "github_repository"}
+	columns := []string{"os", "os_version", "arch", "chrome_version", "github_actions_version", "github_repository", "git_branch"}
 	for _, col := range columns {
 		// Check if column exists
 		var exists int
@@ -207,7 +208,7 @@ func (db *DB) SaveTestRun(run *NormalizedTestRun) error {
 	defer tx.Rollback()
 
 	// Extract environment info
-	var os, osVersion, arch, chromeVersion, githubActionsVersion, githubRepository string
+	var os, osVersion, arch, chromeVersion, githubActionsVersion, githubRepository, gitBranch string
 	if run.Environment != nil {
 		os = run.Environment.OS
 		osVersion = run.Environment.OSVersion
@@ -215,15 +216,16 @@ func (db *DB) SaveTestRun(run *NormalizedTestRun) error {
 		chromeVersion = run.Environment.ChromeVersion
 		githubActionsVersion = run.Environment.GitHubActionsVersion
 		githubRepository = run.Environment.GitHubRepository
+		gitBranch = run.Environment.GitBranch
 	}
 
 	// Insert test run
 	_, err = tx.Exec(`
-		INSERT INTO test_runs (id, project, test_suite, test_type, tool, status, start_time, end_time, duration_ms, github_issue_id, pipeline_run_id, os, os_version, arch, chrome_version, github_actions_version, github_repository)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO test_runs (id, project, test_suite, test_type, tool, status, start_time, end_time, duration_ms, github_issue_id, pipeline_run_id, os, os_version, arch, chrome_version, github_actions_version, github_repository, git_branch)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`, run.ID, run.Project, run.TestSuite, run.TestType, run.Tool, run.Status,
 		run.StartTime, run.EndTime, run.Duration, run.GitHubIssueID, run.PipelineRunID,
-		os, osVersion, arch, chromeVersion, githubActionsVersion, githubRepository)
+		os, osVersion, arch, chromeVersion, githubActionsVersion, githubRepository, gitBranch)
 	if err != nil {
 		return fmt.Errorf("failed to insert test run: %w", err)
 	}
