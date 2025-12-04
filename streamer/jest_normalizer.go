@@ -84,6 +84,7 @@ func NormalizeJestResults(jestResult *JestTestResult, project string, testType s
 		Tests:         tests,
 		GitHubIssueID: githubIssueID,
 		PipelineRunID: pipelineRunID,
+		Environment:   CaptureEnvironmentInfo(testType, "jest"),
 	}
 
 	return normalized, nil

@@ -27,6 +27,7 @@ export default async function () {
   testName.add(true);
   testType.add(true);
   startTime.add(Date.now());
+  console.log('chrome version:', browser.version());
 
   try {
     const page = await browser.newPage()

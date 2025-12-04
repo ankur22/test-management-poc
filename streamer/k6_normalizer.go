@@ -10,7 +10,7 @@ import (
 )
 
 // NormalizeK6Results normalizes k6 JSON output into NormalizedTestRun
-func NormalizeK6Results(k6Summary *K6Summary, project string, testType string, githubIssueID string, pipelineRunID string) (*NormalizedTestRun, error) {
+func NormalizeK6Results(k6Summary *K6Summary, project string, testType string, tool string, githubIssueID string, pipelineRunID string) (*NormalizedTestRun, error) {
 	if k6Summary == nil {
 		return nil, fmt.Errorf("k6 summary is nil")
 	}
@@ -78,12 +78,21 @@ func NormalizeK6Results(k6Summary *K6Summary, project string, testType string, g
 		project = "default"
 	}
 
+	// Determine tool name (k6 vs k6-browser)
+	toolName := tool
+	if toolName == "" {
+		toolName = "k6"
+		if testType == "browser" {
+			toolName = "k6-browser"
+		}
+	}
+
 	normalized := &NormalizedTestRun{
 		ID:            uuid.New().String(),
 		Project:       project,
 		TestSuite:     testSuite,
 		TestType:      testType,
-		Tool:          "k6",
+		Tool:          toolName,
 		Status:        status,
 		StartTime:     startTime,
 		EndTime:       endTime,
@@ -91,6 +100,7 @@ func NormalizeK6Results(k6Summary *K6Summary, project string, testType string, g
 		Tests:         tests,
 		GitHubIssueID: githubIssueID,
 		PipelineRunID: pipelineRunID,
+		Environment:   CaptureEnvironmentInfo(testType, toolName),
 	}
 
 	return normalized, nil

@@ -80,6 +80,7 @@ func NormalizeGoTestResults(events []GoTestEvent, project string, testType strin
 		Tests:         tests,
 		GitHubIssueID: githubIssueID,
 		PipelineRunID: pipelineRunID,
+		Environment:   CaptureEnvironmentInfo(testType, "go"),
 	}
 
 	return normalized, nil
