@@ -1,28 +1,28 @@
-{"Time":"2025-12-08T16:28:47.574008Z","Action":"start","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go"}
-{"Time":"2025-12-08T16:28:48.065531Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndex"}
-{"Time":"2025-12-08T16:28:48.065612Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndex","Output":"=== RUN   TestHandleIndex\n"}
-{"Time":"2025-12-08T16:28:48.065699Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndex","Output":"--- PASS: TestHandleIndex (0.00s)\n"}
-{"Time":"2025-12-08T16:28:48.065707Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndex","Elapsed":0}
-{"Time":"2025-12-08T16:28:48.065727Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndexMethodNotAllowed"}
-{"Time":"2025-12-08T16:28:48.06573Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndexMethodNotAllowed","Output":"=== RUN   TestHandleIndexMethodNotAllowed\n"}
-{"Time":"2025-12-08T16:28:48.065746Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndexMethodNotAllowed","Output":"--- PASS: TestHandleIndexMethodNotAllowed (0.00s)\n"}
-{"Time":"2025-12-08T16:28:48.065776Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndexMethodNotAllowed","Elapsed":0}
-{"Time":"2025-12-08T16:28:48.06583Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHello"}
-{"Time":"2025-12-08T16:28:48.065839Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHello","Output":"=== RUN   TestHandleHello\n"}
-{"Time":"2025-12-08T16:28:48.066095Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHello","Output":"--- PASS: TestHandleHello (0.00s)\n"}
-{"Time":"2025-12-08T16:28:48.066151Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHello","Elapsed":0}
-{"Time":"2025-12-08T16:28:48.066166Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloMethodNotAllowed"}
-{"Time":"2025-12-08T16:28:48.066171Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloMethodNotAllowed","Output":"=== RUN   TestHandleHelloMethodNotAllowed\n"}
-{"Time":"2025-12-08T16:28:48.066299Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloMethodNotAllowed","Output":"--- PASS: TestHandleHelloMethodNotAllowed (0.00s)\n"}
-{"Time":"2025-12-08T16:28:48.066318Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloMethodNotAllowed","Elapsed":0}
-{"Time":"2025-12-08T16:28:48.066323Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloInvalidJSON"}
-{"Time":"2025-12-08T16:28:48.066326Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloInvalidJSON","Output":"=== RUN   TestHandleHelloInvalidJSON\n"}
-{"Time":"2025-12-08T16:28:48.066451Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloInvalidJSON","Output":"--- PASS: TestHandleHelloInvalidJSON (0.00s)\n"}
-{"Time":"2025-12-08T16:28:48.066491Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloInvalidJSON","Elapsed":0}
-{"Time":"2025-12-08T16:28:48.066499Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloEmptyValue"}
-{"Time":"2025-12-08T16:28:48.066514Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloEmptyValue","Output":"=== RUN   TestHandleHelloEmptyValue\n"}
-{"Time":"2025-12-08T16:28:48.066698Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloEmptyValue","Output":"--- PASS: TestHandleHelloEmptyValue (0.00s)\n"}
-{"Time":"2025-12-08T16:28:48.066724Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloEmptyValue","Elapsed":0}
-{"Time":"2025-12-08T16:28:48.066736Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Output":"PASS\n"}
-{"Time":"2025-12-08T16:28:49.071554Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Output":"ok  \tgithub.com/ankur22/test-management-poc/mock-project/backend/go\t1.497s\n"}
-{"Time":"2025-12-08T16:28:49.071644Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Elapsed":1.498}
+{"Time":"2025-12-08T16:34:43.412651Z","Action":"start","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go"}
+{"Time":"2025-12-08T16:34:43.963073Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndex"}
+{"Time":"2025-12-08T16:34:43.963212Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndex","Output":"=== RUN   TestHandleIndex\n"}
+{"Time":"2025-12-08T16:34:43.963478Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndex","Output":"--- PASS: TestHandleIndex (0.00s)\n"}
+{"Time":"2025-12-08T16:34:43.963501Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndex","Elapsed":0}
+{"Time":"2025-12-08T16:34:43.963516Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndexMethodNotAllowed"}
+{"Time":"2025-12-08T16:34:43.963523Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndexMethodNotAllowed","Output":"=== RUN   TestHandleIndexMethodNotAllowed\n"}
+{"Time":"2025-12-08T16:34:43.963594Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndexMethodNotAllowed","Output":"--- PASS: TestHandleIndexMethodNotAllowed (0.00s)\n"}
+{"Time":"2025-12-08T16:34:43.963639Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleIndexMethodNotAllowed","Elapsed":0}
+{"Time":"2025-12-08T16:34:43.963666Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHello"}
+{"Time":"2025-12-08T16:34:43.963673Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHello","Output":"=== RUN   TestHandleHello\n"}
+{"Time":"2025-12-08T16:34:43.964171Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHello","Output":"--- PASS: TestHandleHello (0.00s)\n"}
+{"Time":"2025-12-08T16:34:43.964198Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHello","Elapsed":0}
+{"Time":"2025-12-08T16:34:43.964207Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloMethodNotAllowed"}
+{"Time":"2025-12-08T16:34:43.964214Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloMethodNotAllowed","Output":"=== RUN   TestHandleHelloMethodNotAllowed\n"}
+{"Time":"2025-12-08T16:34:43.964304Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloMethodNotAllowed","Output":"--- PASS: TestHandleHelloMethodNotAllowed (0.00s)\n"}
+{"Time":"2025-12-08T16:34:43.964338Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloMethodNotAllowed","Elapsed":0}
+{"Time":"2025-12-08T16:34:43.964346Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloInvalidJSON"}
+{"Time":"2025-12-08T16:34:43.964352Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloInvalidJSON","Output":"=== RUN   TestHandleHelloInvalidJSON\n"}
+{"Time":"2025-12-08T16:34:43.964429Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloInvalidJSON","Output":"--- PASS: TestHandleHelloInvalidJSON (0.00s)\n"}
+{"Time":"2025-12-08T16:34:43.964448Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloInvalidJSON","Elapsed":0}
+{"Time":"2025-12-08T16:34:43.964455Z","Action":"run","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloEmptyValue"}
+{"Time":"2025-12-08T16:34:43.964479Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloEmptyValue","Output":"=== RUN   TestHandleHelloEmptyValue\n"}
+{"Time":"2025-12-08T16:34:43.964628Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloEmptyValue","Output":"--- PASS: TestHandleHelloEmptyValue (0.00s)\n"}
+{"Time":"2025-12-08T16:34:43.964699Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Test":"TestHandleHelloEmptyValue","Elapsed":0}
+{"Time":"2025-12-08T16:34:43.964716Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Output":"PASS\n"}
+{"Time":"2025-12-08T16:34:44.973678Z","Action":"output","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Output":"ok  \tgithub.com/ankur22/test-management-poc/mock-project/backend/go\t1.561s\n"}
+{"Time":"2025-12-08T16:34:44.973879Z","Action":"pass","Package":"github.com/ankur22/test-management-poc/mock-project/backend/go","Elapsed":1.561}
