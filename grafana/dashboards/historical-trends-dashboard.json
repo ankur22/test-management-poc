@@ -1,1067 +1,1067 @@
 {
-    "annotations": {
-      "list": [
-        {
-          "builtIn": 1,
-          "datasource": {
-            "type": "grafana",
-            "uid": "-- Grafana --"
-          },
-          "enable": true,
-          "hide": true,
-          "iconColor": "rgba(0, 211, 255, 1)",
-          "name": "Annotations & Alerts",
-          "type": "dashboard"
-        }
-      ]
-    },
-    "description": "Time-series analysis of test quality trends, pass rates, failure rates, and platform reliability by OS and architecture.",
-    "editable": true,
-    "fiscalYearStartMonth": 0,
-    "graphTooltip": 0,
-    "id": 3,
-    "links": [
+  "annotations": {
+    "list": [
       {
-        "asDropdown": false,
-        "icon": "external link",
-        "includeVars": true,
-        "keepTime": true,
-        "tags": [],
-        "targetBlank": false,
-        "title": "Test Suite Health Overview",
-        "tooltip": "View test suite health overview",
-        "type": "link",
-        "url": "/d/test-suite-health-overview/test-suite-health-overview"
-      },
-      {
-        "asDropdown": false,
-        "icon": "external link",
-        "includeVars": true,
-        "keepTime": true,
-        "tags": [],
-        "targetBlank": false,
-        "title": "Defect Analysis",
-        "tooltip": "View defect analysis dashboard",
-        "type": "link",
-        "url": "/d/defect-analysis/defect-analysis"
-      },
-      {
-        "asDropdown": false,
-        "icon": "external link",
-        "includeVars": true,
-        "keepTime": true,
-        "tags": [],
-        "targetBlank": false,
-        "title": "Performance Metrics",
-        "tooltip": "View performance metrics dashboard",
-        "type": "link",
-        "url": "/d/performance-metrics/performance-metrics"
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
       }
-    ],
-    "panels": [
-      {
-        "datasource": {
-          "type": "frser-sqlite-datasource",
-          "uid": "sqlite"
-        },
-        "fieldConfig": {
-          "defaults": {
-            "color": {
-              "mode": "palette-classic"
+    ]
+  },
+  "description": "Time-series analysis of test quality trends, pass rates, failure rates, and platform reliability by OS and architecture.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 1,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Test Suite Health Overview",
+      "tooltip": "View test suite health overview",
+      "type": "link",
+      "url": "/d/test-suite-health-overview/test-suite-health-overview"
+    },
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Defect Analysis",
+      "tooltip": "View defect analysis dashboard",
+      "type": "link",
+      "url": "/d/defect-analysis/defect-analysis"
+    },
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Performance Metrics",
+      "tooltip": "View performance metrics dashboard",
+      "type": "link",
+      "url": "/d/performance-metrics/performance-metrics"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
             },
-            "custom": {
-              "axisBorderShow": false,
-              "axisCenteredZero": false,
-              "axisColorMode": "text",
-              "axisLabel": "",
-              "axisPlacement": "auto",
-              "barAlignment": 0,
-              "barWidthFactor": 0.6,
-              "drawStyle": "line",
-              "fillOpacity": 0,
-              "gradientMode": "none",
-              "hideFrom": {
-                "legend": false,
-                "tooltip": false,
-                "viz": false
+            "insertNulls": 3600000,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "red",
+                "value": 0
               },
-              "insertNulls": false,
-              "lineInterpolation": "linear",
-              "lineStyle": {
-                "fill": "solid"
+              {
+                "color": "yellow",
+                "value": 70
               },
-              "lineWidth": 1,
-              "pointSize": 5,
-              "scaleDistribution": {
-                "type": "linear"
-              },
-              "showPoints": "always",
-              "showValues": false,
-              "spanNulls": false,
-              "stacking": {
-                "group": "A",
-                "mode": "none"
-              },
-              "thresholdsStyle": {
-                "mode": "off"
+              {
+                "color": "green",
+                "value": 90
               }
-            },
-            "mappings": [],
-            "max": 100,
-            "min": 0,
-            "thresholds": {
-              "mode": "percentage",
-              "steps": [
-                {
-                  "color": "red",
-                  "value": 0
-                },
-                {
-                  "color": "yellow",
-                  "value": 70
-                },
-                {
-                  "color": "green",
-                  "value": 90
-                }
-              ]
-            },
-            "unit": "percent"
-          },
-          "overrides": []
-        },
-        "gridPos": {
-          "h": 8,
-          "w": 12,
-          "x": 0,
-          "y": 0
-        },
-        "id": 1,
-        "options": {
-          "legend": {
-            "calcs": [],
-            "displayMode": "list",
-            "placement": "bottom",
-            "showLegend": true
-          },
-          "tooltip": {
-            "hideZeros": false,
-            "mode": "single",
-            "sort": "none"
-          }
-        },
-        "pluginVersion": "12.3.0",
-        "targets": [
-          {
-            "datasource": {
-              "type": "frser-sqlite-datasource",
-              "uid": "sqlite"
-            },
-            "editorMode": "code",
-            "format": "time_series",
-            "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
-            "queryType": "time series",
-            "rawQuery": true,
-            "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
-            "refId": "A",
-            "timeColumns": [
-              "time"
             ]
-          }
-        ],
-        "title": "Pass Rate Trend",
-        "type": "timeseries"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
       },
-      {
-        "datasource": {
-          "type": "frser-sqlite-datasource",
-          "uid": "sqlite"
-        },
-        "fieldConfig": {
-          "defaults": {
-            "color": {
-              "mode": "palette-classic"
-            },
-            "custom": {
-              "axisBorderShow": false,
-              "axisCenteredZero": false,
-              "axisColorMode": "text",
-              "axisLabel": "",
-              "axisPlacement": "auto",
-              "barAlignment": 0,
-              "barWidthFactor": 0.6,
-              "drawStyle": "line",
-              "fillOpacity": 30,
-              "gradientMode": "none",
-              "hideFrom": {
-                "legend": false,
-                "tooltip": false,
-                "viz": false
-              },
-              "insertNulls": false,
-              "lineInterpolation": "linear",
-              "lineWidth": 1,
-              "pointSize": 5,
-              "scaleDistribution": {
-                "type": "linear"
-              },
-              "showPoints": "always",
-              "showValues": false,
-              "spanNulls": false,
-              "stacking": {
-                "group": "A",
-                "mode": "none"
-              },
-              "thresholdsStyle": {
-                "mode": "off"
-              }
-            },
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {
-                  "color": "green",
-                  "value": 0
-                }
-              ]
-            },
-            "unit": "short"
-          },
-          "overrides": []
-        },
-        "gridPos": {
-          "h": 8,
-          "w": 12,
-          "x": 12,
-          "y": 0
-        },
-        "id": 2,
-        "options": {
-          "legend": {
-            "calcs": [],
-            "displayMode": "list",
-            "placement": "bottom",
-            "showLegend": true
-          },
-          "tooltip": {
-            "hideZeros": false,
-            "mode": "single",
-            "sort": "none"
-          }
-        },
-        "pluginVersion": "12.3.0",
-        "targets": [
-          {
-            "datasource": {
-              "type": "frser-sqlite-datasource",
-              "uid": "sqlite"
-            },
-            "editorMode": "code",
-            "format": "time_series",
-            "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, COUNT(*) as run_count FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('*' = '*' OR tool = '*') AND ('*' = '*' OR test_type = '*') AND ('*' = '*' OR test_suite = '*') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
-            "queryType": "time series",
-            "rawQuery": true,
-            "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, COUNT(*) as run_count FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
-            "refId": "A",
-            "timeColumns": [
-              "time"
-            ]
-          }
-        ],
-        "title": "Test Run Volume",
-        "type": "timeseries"
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
       },
-      {
-        "datasource": {
-          "type": "frser-sqlite-datasource",
-          "uid": "sqlite"
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
         },
-        "fieldConfig": {
-          "defaults": {
-            "color": {
-              "mode": "palette-classic"
-            },
-            "custom": {
-              "axisBorderShow": false,
-              "axisCenteredZero": false,
-              "axisColorMode": "text",
-              "axisLabel": "",
-              "axisPlacement": "auto",
-              "barAlignment": 0,
-              "barWidthFactor": 0.6,
-              "drawStyle": "line",
-              "fillOpacity": 30,
-              "gradientMode": "none",
-              "hideFrom": {
-                "legend": false,
-                "tooltip": false,
-                "viz": false
-              },
-              "insertNulls": false,
-              "lineInterpolation": "linear",
-              "lineStyle": {
-                "fill": "solid"
-              },
-              "lineWidth": 2,
-              "pointSize": 6,
-              "scaleDistribution": {
-                "type": "linear"
-              },
-              "showPoints": "auto",
-              "showValues": false,
-              "spanNulls": false,
-              "stacking": {
-                "group": "A",
-                "mode": "none"
-              },
-              "thresholdsStyle": {
-                "mode": "off"
-              }
-            },
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {
-                  "color": "green",
-                  "value": 0
-                }
-              ]
-            },
-            "unit": "short"
-          },
-          "overrides": [
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "passed"
-              },
-              "properties": [
-                {
-                  "id": "color",
-                  "value": {
-                    "fixedColor": "green",
-                    "mode": "fixed"
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "failed"
-              },
-              "properties": [
-                {
-                  "id": "color",
-                  "value": {
-                    "fixedColor": "red",
-                    "mode": "fixed"
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "broken"
-              },
-              "properties": [
-                {
-                  "id": "color",
-                  "value": {
-                    "fixedColor": "orange",
-                    "mode": "fixed"
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "skipped"
-              },
-              "properties": [
-                {
-                  "id": "color",
-                  "value": {
-                    "fixedColor": "purple",
-                    "mode": "fixed"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "gridPos": {
-          "h": 8,
-          "w": 12,
-          "x": 0,
-          "y": 8
-        },
-        "id": 3,
-        "options": {
-          "legend": {
-            "calcs": [],
-            "displayMode": "list",
-            "placement": "bottom",
-            "showLegend": true
-          },
-          "tooltip": {
-            "hideZeros": false,
-            "mode": "multi",
-            "sort": "none"
-          }
-        },
-        "pluginVersion": "12.3.0",
-        "targets": [
-          {
-            "datasource": {
-              "type": "frser-sqlite-datasource",
-              "uid": "sqlite"
-            },
-            "editorMode": "code",
-            "format": "time_series",
-            "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, SUM(CASE WHEN status = 'broken' THEN 1 ELSE 0 END) as broken, SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('*' = '*' OR tool = '*') AND ('*' = '*' OR test_type = '*') AND ('*' = '*' OR test_suite = '*') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
-            "queryType": "table",
-            "rawQuery": true,
-            "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, SUM(CASE WHEN status = 'broken' THEN 1 ELSE 0 END) as broken, SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
-            "refId": "A",
-            "timeColumns": [
-              "time"
-            ]
-          }
-        ],
-        "title": "Status Breakdown Over Time",
-        "type": "timeseries"
-      },
-      {
-        "datasource": {
-          "type": "frser-sqlite-datasource",
-          "uid": "sqlite"
-        },
-        "fieldConfig": {
-          "defaults": {
-            "color": {
-              "mode": "palette-classic"
-            },
-            "custom": {
-              "axisBorderShow": false,
-              "axisCenteredZero": false,
-              "axisColorMode": "text",
-              "axisLabel": "",
-              "axisPlacement": "auto",
-              "barAlignment": 0,
-              "barWidthFactor": 0.6,
-              "drawStyle": "line",
-              "fillOpacity": 30,
-              "gradientMode": "none",
-              "hideFrom": {
-                "legend": false,
-                "tooltip": false,
-                "viz": false
-              },
-              "insertNulls": false,
-              "lineInterpolation": "linear",
-              "lineWidth": 2,
-              "pointSize": 6,
-              "scaleDistribution": {
-                "type": "linear"
-              },
-              "showPoints": "always",
-              "showValues": false,
-              "spanNulls": false,
-              "stacking": {
-                "group": "A",
-                "mode": "none"
-              },
-              "thresholdsStyle": {
-                "mode": "off"
-              }
-            },
-            "mappings": [],
-            "max": 100,
-            "min": 0,
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {
-                  "color": "green",
-                  "value": 0
-                },
-                {
-                  "color": "yellow",
-                  "value": 10
-                },
-                {
-                  "color": "red",
-                  "value": 30
-                }
-              ]
-            },
-            "unit": "percent"
-          },
-          "overrides": []
-        },
-        "gridPos": {
-          "h": 8,
-          "w": 12,
-          "x": 12,
-          "y": 8
-        },
-        "id": 4,
-        "options": {
-          "legend": {
-            "calcs": [],
-            "displayMode": "list",
-            "placement": "bottom",
-            "showLegend": true
-          },
-          "tooltip": {
-            "hideZeros": false,
-            "mode": "single",
-            "sort": "none"
-          }
-        },
-        "pluginVersion": "12.3.0",
-        "targets": [
-          {
-            "datasource": {
-              "type": "frser-sqlite-datasource",
-              "uid": "sqlite"
-            },
-            "editorMode": "code",
-            "format": "time_series",
-            "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, ROUND(100.0 * SUM(CASE WHEN status IN ('failed', 'broken') THEN 1 ELSE 0 END) / COUNT(*), 2) as failure_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
-            "queryType": "table",
-            "rawQuery": true,
-            "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, ROUND(100.0 * SUM(CASE WHEN status IN ('failed', 'broken') THEN 1 ELSE 0 END) / COUNT(*), 2) as failure_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
-            "refId": "A",
-            "timeColumns": [
-              "time"
-            ]
-          }
-        ],
-        "title": "Failure Rate Trend",
-        "type": "timeseries"
-      },
-      {
-        "datasource": {
-          "type": "frser-sqlite-datasource",
-          "uid": "sqlite"
-        },
-        "fieldConfig": {
-          "defaults": {
-            "color": {
-              "mode": "thresholds"
-            },
-            "custom": {
-              "align": "auto",
-              "cellOptions": {
-                "type": "auto"
-              },
-              "footer": {
-                "reducers": []
-              },
-              "inspect": false
-            },
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {
-                  "color": "green",
-                  "value": 0
-                }
-              ]
-            }
-          },
-          "overrides": [
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "pass_rate"
-              },
-              "properties": [
-                {
-                  "id": "custom.width",
-                  "value": 120
-                },
-                {
-                  "id": "thresholds",
-                  "value": {
-                    "mode": "percentage",
-                    "steps": [
-                      {
-                        "color": "red",
-                        "value": 0
-                      },
-                      {
-                        "color": "yellow",
-                        "value": 70
-                      },
-                      {
-                        "color": "green",
-                        "value": 90
-                      }
-                    ]
-                  }
-                },
-                {
-                  "id": "unit",
-                  "value": "percent"
-                },
-                {
-                  "id": "decimals",
-                  "value": 1
-                },
-                {
-                  "id": "custom.cellOptions",
-                  "value": {
-                    "type": "color-background"
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "passed"
-              },
-              "properties": [
-                {
-                  "id": "color",
-                  "value": {
-                    "fixedColor": "green",
-                    "mode": "fixed"
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "failed"
-              },
-              "properties": [
-                {
-                  "id": "color",
-                  "value": {
-                    "fixedColor": "red",
-                    "mode": "fixed"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "gridPos": {
-          "h": 8,
-          "w": 12,
-          "x": 0,
-          "y": 16
-        },
-        "id": 5,
-        "options": {
-          "cellHeight": "sm",
-          "footer": {
-            "countRows": false,
-            "fields": "",
-            "reducer": [
-              "sum"
-            ],
-            "show": false
-          },
-          "showHeader": true,
-          "sortBy": [
-            {
-              "desc": true,
-              "displayName": "pass_rate"
-            }
-          ]
-        },
-        "pluginVersion": "12.3.0",
-        "targets": [
-          {
-            "datasource": {
-              "type": "frser-sqlite-datasource",
-              "uid": "sqlite"
-            },
-            "editorMode": "code",
-            "format": "table",
-            "queryText": "SELECT os, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND os IS NOT NULL AND os != '' GROUP BY os ORDER BY pass_rate DESC",
-            "queryType": "table",
-            "rawQuery": true,
-            "rawQueryText": "SELECT os, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND os IS NOT NULL AND os != '' AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY os ORDER BY pass_rate DESC",
-            "refId": "A",
-            "timeColumns": []
-          }
-        ],
-        "title": "Platform Reliability by OS",
-        "type": "table"
-      },
-      {
-        "datasource": {
-          "type": "frser-sqlite-datasource",
-          "uid": "sqlite"
-        },
-        "fieldConfig": {
-          "defaults": {
-            "color": {
-              "mode": "thresholds"
-            },
-            "custom": {
-              "align": "auto",
-              "cellOptions": {
-                "type": "auto"
-              },
-              "footer": {
-                "reducers": []
-              },
-              "inspect": false
-            },
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {
-                  "color": "green",
-                  "value": 0
-                }
-              ]
-            }
-          },
-          "overrides": [
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "pass_rate"
-              },
-              "properties": [
-                {
-                  "id": "custom.width",
-                  "value": 120
-                },
-                {
-                  "id": "thresholds",
-                  "value": {
-                    "mode": "percentage",
-                    "steps": [
-                      {
-                        "color": "red",
-                        "value": 0
-                      },
-                      {
-                        "color": "yellow",
-                        "value": 70
-                      },
-                      {
-                        "color": "green",
-                        "value": 90
-                      }
-                    ]
-                  }
-                },
-                {
-                  "id": "unit",
-                  "value": "percent"
-                },
-                {
-                  "id": "decimals",
-                  "value": 1
-                },
-                {
-                  "id": "custom.cellOptions",
-                  "value": {
-                    "type": "color-background"
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "passed"
-              },
-              "properties": [
-                {
-                  "id": "color",
-                  "value": {
-                    "fixedColor": "green",
-                    "mode": "fixed"
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "failed"
-              },
-              "properties": [
-                {
-                  "id": "color",
-                  "value": {
-                    "fixedColor": "red",
-                    "mode": "fixed"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "gridPos": {
-          "h": 8,
-          "w": 12,
-          "x": 12,
-          "y": 16
-        },
-        "id": 6,
-        "options": {
-          "cellHeight": "sm",
-          "footer": {
-            "countRows": false,
-            "fields": "",
-            "reducer": [
-              "sum"
-            ],
-            "show": false
-          },
-          "showHeader": true,
-          "sortBy": [
-            {
-              "desc": true,
-              "displayName": "pass_rate"
-            }
-          ]
-        },
-        "pluginVersion": "12.3.0",
-        "targets": [
-          {
-            "datasource": {
-              "type": "frser-sqlite-datasource",
-              "uid": "sqlite"
-            },
-            "editorMode": "code",
-            "format": "table",
-            "queryText": "SELECT arch, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND arch IS NOT NULL AND arch != '' GROUP BY arch ORDER BY pass_rate DESC",
-            "queryType": "table",
-            "rawQuery": true,
-            "rawQueryText": "SELECT arch, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND arch IS NOT NULL AND arch != '' AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY arch ORDER BY pass_rate DESC",
-            "refId": "A",
-            "timeColumns": []
-          }
-        ],
-        "title": "Platform Reliability by Architecture",
-        "type": "table"
-      },
-      {
-        "datasource": {
-          "type": "frser-sqlite-datasource",
-          "uid": "sqlite"
-        },
-        "fieldConfig": {
-          "defaults": {
-            "color": {
-              "mode": "thresholds"
-            },
-            "custom": {
-              "align": "auto",
-              "cellOptions": {
-                "type": "auto"
-              },
-              "footer": {
-                "reducers": []
-              },
-              "inspect": false
-            },
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {
-                  "color": "green",
-                  "value": 0
-                }
-              ]
-            }
-          },
-          "overrides": [
-            {
-              "matcher": {
-                "id": "byName",
-                "options": "pass_rate"
-              },
-              "properties": [
-                {
-                  "id": "custom.width",
-                  "value": 120
-                },
-                {
-                  "id": "thresholds",
-                  "value": {
-                    "mode": "percentage",
-                    "steps": [
-                      {
-                        "color": "red",
-                        "value": 0
-                      },
-                      {
-                        "color": "yellow",
-                        "value": 70
-                      },
-                      {
-                        "color": "green",
-                        "value": 90
-                      }
-                    ]
-                  }
-                },
-                {
-                  "id": "unit",
-                  "value": "percent"
-                },
-                {
-                  "id": "decimals",
-                  "value": 1
-                },
-                {
-                  "id": "custom.cellOptions",
-                  "value": {
-                    "type": "color-background"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "gridPos": {
-          "h": 8,
-          "w": 24,
-          "x": 0,
-          "y": 24
-        },
-        "id": 7,
-        "options": {
-          "cellHeight": "sm",
-          "footer": {
-            "countRows": false,
-            "fields": "",
-            "reducer": [
-              "sum"
-            ],
-            "show": false
-          },
-          "showHeader": true,
-          "sortBy": [
-            {
-              "desc": true,
-              "displayName": "pass_rate"
-            }
-          ]
-        },
-        "pluginVersion": "12.3.0",
-        "targets": [
-          {
-            "datasource": {
-              "type": "frser-sqlite-datasource",
-              "uid": "sqlite"
-            },
-            "editorMode": "code",
-            "format": "table",
-            "queryText": "SELECT tr.os || '/' || tr.arch as platform, tr.os, tr.arch, COUNT(*) as total_runs, SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs tr WHERE tr.created_at >= datetime('now', '-30 days') AND tr.os IS NOT NULL AND tr.arch IS NOT NULL AND tr.os != '' AND tr.arch != '' GROUP BY tr.os, tr.arch ORDER BY pass_rate DESC",
-            "queryType": "table",
-            "rawQuery": true,
-            "rawQueryText": "SELECT tr.os || '/' || tr.arch as platform, tr.os, tr.arch, COUNT(*) as total_runs, SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs tr WHERE tr.created_at >= datetime('now', '-30 days') AND tr.os IS NOT NULL AND tr.arch IS NOT NULL AND tr.os != '' AND tr.arch != '' AND ('$tool' = '*' OR tr.tool = '$tool') AND ('$test_type' = '*' OR tr.test_type = '$test_type') AND ('$test_suite' = '*' OR tr.test_suite = '$test_suite') GROUP BY tr.os, tr.arch ORDER BY pass_rate DESC",
-            "refId": "A",
-            "timeColumns": []
-          }
-        ],
-        "title": "Platform Reliability Table (OS + Architecture)",
-        "type": "table"
-      }
-    ],
-    "preload": false,
-    "refresh": "5m",
-    "schemaVersion": 42,
-    "tags": [
-      "testing",
-      "qa",
-      "trends",
-      "history"
-    ],
-    "templating": {
-      "list": [
-        {
-          "allValue": "*",
-          "current": {
-            "text": "All",
-            "value": "$__all"
-          },
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "sqlite"
-          },
-          "definition": "SELECT DISTINCT tool FROM test_runs ORDER BY tool",
-          "includeAll": true,
-          "label": "Tool",
-          "name": "tool",
-          "options": [],
-          "query": "SELECT DISTINCT tool FROM test_runs ORDER BY tool",
-          "refresh": 1,
-          "regex": "",
-          "type": "query"
-        },
-        {
-          "allValue": "*",
-          "current": {
-            "text": "All",
-            "value": "$__all"
-          },
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "sqlite"
-          },
-          "definition": "SELECT DISTINCT test_type FROM test_runs ORDER BY test_type",
-          "includeAll": true,
-          "label": "Test Type",
-          "name": "test_type",
-          "options": [],
-          "query": "SELECT DISTINCT test_type FROM test_runs ORDER BY test_type",
-          "refresh": 1,
-          "regex": "",
-          "type": "query"
-        },
-        {
-          "allValue": "*",
-          "current": {
-            "text": "All",
-            "value": "$__all"
-          },
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "sqlite"
-          },
-          "definition": "SELECT DISTINCT test_suite FROM test_runs ORDER BY test_suite",
-          "includeAll": true,
-          "label": "Test Suite",
-          "name": "test_suite",
-          "options": [],
-          "query": "SELECT DISTINCT test_suite FROM test_runs ORDER BY test_suite",
-          "refresh": 1,
-          "regex": "",
-          "type": "query"
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
         }
-      ]
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('*' = '*' OR tool = '*') AND ('*' = '*' OR test_type = '*') AND ('*' = '*' OR test_suite = '*') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
+          "queryType": "time series",
+          "rawQuery": true,
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
+          "refId": "A",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "title": "Pass Rate Trend",
+      "type": "timeseries"
     },
-    "time": {
-      "from": "now-30d",
-      "to": "now"
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 30,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": 3600000,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, COUNT(*) as run_count FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('*' = '*' OR tool = '*') AND ('*' = '*' OR test_type = '*') AND ('*' = '*' OR test_suite = '*') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
+          "queryType": "time series",
+          "rawQuery": true,
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, COUNT(*) as run_count FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
+          "refId": "A",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "title": "Test Run Volume",
+      "type": "timeseries"
     },
-    "timepicker": {},
-    "timezone": "browser",
-    "title": "Historical Trends Dashboard",
-    "uid": "historical-trends",
-    "version": 1
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 30,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": 3600000,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 2,
+            "pointSize": 6,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "passed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "broken"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "skipped"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, SUM(CASE WHEN status = 'broken' THEN 1 ELSE 0 END) as broken, SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('*' = '*' OR tool = '*') AND ('*' = '*' OR test_type = '*') AND ('*' = '*' OR test_suite = '*') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, SUM(CASE WHEN status = 'broken' THEN 1 ELSE 0 END) as broken, SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
+          "refId": "A",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "title": "Status Breakdown Over Time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 30,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": 3600000,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 6,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "always",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 30
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, ROUND(100.0 * SUM(CASE WHEN status IN ('failed', 'broken') THEN 1 ELSE 0 END) / COUNT(*), 2) as failure_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('*' = '*' OR tool = '*') AND ('*' = '*' OR test_type = '*') AND ('*' = '*' OR test_suite = '*') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%dT%H:%M:%SZ', created_at))) as time, ROUND(100.0 * SUM(CASE WHEN status IN ('failed', 'broken') THEN 1 ELSE 0 END) / COUNT(*), 2) as failure_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%dT%H:%M', created_at) ORDER BY time ASC",
+          "refId": "A",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "title": "Failure Rate Trend",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pass_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": 0
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "passed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "pass_rate"
+          }
+        ]
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "SELECT os, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND os IS NOT NULL AND os != '' GROUP BY os ORDER BY pass_rate DESC",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT os, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND os IS NOT NULL AND os != '' AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY os ORDER BY pass_rate DESC",
+          "refId": "A",
+          "timeColumns": []
+        }
+      ],
+      "title": "Platform Reliability by OS",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pass_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": 0
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "passed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 6,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "pass_rate"
+          }
+        ]
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "SELECT arch, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND arch IS NOT NULL AND arch != '' GROUP BY arch ORDER BY pass_rate DESC",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT arch, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND arch IS NOT NULL AND arch != '' AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY arch ORDER BY pass_rate DESC",
+          "refId": "A",
+          "timeColumns": []
+        }
+      ],
+      "title": "Platform Reliability by Architecture",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pass_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": 0
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 7,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "pass_rate"
+          }
+        ]
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "SELECT tr.os || '/' || tr.arch as platform, tr.os, tr.arch, COUNT(*) as total_runs, SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs tr WHERE tr.created_at >= datetime('now', '-30 days') AND tr.os IS NOT NULL AND tr.arch IS NOT NULL AND tr.os != '' AND tr.arch != '' GROUP BY tr.os, tr.arch ORDER BY pass_rate DESC",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT tr.os || '/' || tr.arch as platform, tr.os, tr.arch, COUNT(*) as total_runs, SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed, ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs tr WHERE tr.created_at >= datetime('now', '-30 days') AND tr.os IS NOT NULL AND tr.arch IS NOT NULL AND tr.os != '' AND tr.arch != '' AND ('$tool' = '*' OR tr.tool = '$tool') AND ('$test_type' = '*' OR tr.test_type = '$test_type') AND ('$test_suite' = '*' OR tr.test_suite = '$test_suite') GROUP BY tr.os, tr.arch ORDER BY pass_rate DESC",
+          "refId": "A",
+          "timeColumns": []
+        }
+      ],
+      "title": "Platform Reliability Table (OS + Architecture)",
+      "type": "table"
+    }
+  ],
+  "preload": false,
+  "refresh": "5m",
+  "schemaVersion": 42,
+  "tags": [
+    "testing",
+    "qa",
+    "trends",
+    "history"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT tool FROM test_runs ORDER BY tool",
+        "includeAll": true,
+        "label": "Tool",
+        "name": "tool",
+        "options": [],
+        "query": "SELECT DISTINCT tool FROM test_runs ORDER BY tool",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT test_type FROM test_runs ORDER BY test_type",
+        "includeAll": true,
+        "label": "Test Type",
+        "name": "test_type",
+        "options": [],
+        "query": "SELECT DISTINCT test_type FROM test_runs ORDER BY test_type",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT test_suite FROM test_runs ORDER BY test_suite",
+        "includeAll": true,
+        "label": "Test Suite",
+        "name": "test_suite",
+        "options": [],
+        "query": "SELECT DISTINCT test_suite FROM test_runs ORDER BY test_suite",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Historical Trends Dashboard",
+  "uid": "historical-trends",
+  "version": 1
 }
