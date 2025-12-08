@@ -50,8 +50,8 @@ func NormalizeGoTestResults(events []GoTestEvent, project string, testType strin
 		endTime = events[len(events)-1].Time
 	}
 
-	// Process individual tests
-	tests := processTests(events)
+	// Process individual tests with package name for file path extraction
+	tests := processTests(events, packageName)
 
 	// Determine overall status
 	status := determineOverallStatus(tests)
@@ -97,9 +97,15 @@ func extractTestSuite(packagePath string) string {
 }
 
 // processTests processes test events and returns normalized test results
-func processTests(events []GoTestEvent) []Test {
+func processTests(events []GoTestEvent, packageName string) []Test {
 	testMap := make(map[string]*Test)
 	var testOrder []string
+
+	// Extract file path from package name
+	// For Go tests, package path like "github.com/example/package" maps to directory
+	// Test files are typically *_test.go in that directory
+	// We'll use the package path as the file path (relative to repo root)
+	filePath := extractFilePathFromPackage(packageName)
 
 	for _, event := range events {
 		if event.Test == "" {
@@ -112,6 +118,7 @@ func processTests(events []GoTestEvent) []Test {
 				Name:     testName,
 				Status:   "unknown",
 				Duration: 0,
+				FilePath: filePath, // Set file path for all tests in this package
 			}
 			testOrder = append(testOrder, testName)
 		}
@@ -157,6 +164,26 @@ func processTests(events []GoTestEvent) []Test {
 	}
 
 	return result
+}
+
+// extractFilePathFromPackage extracts file path from Go package path
+// e.g., "github.com/example/package" -> "package" (relative path)
+// For Go tests, we use the package directory as the file path
+// since individual test files (*_test.go) aren't distinguishable in go test -json output
+func extractFilePathFromPackage(packagePath string) string {
+	if packagePath == "" {
+		return ""
+	}
+	// Convert package path to relative file path
+	// Remove common prefixes like "github.com/", "golang.org/", etc.
+	parts := strings.Split(packagePath, "/")
+	if len(parts) >= 3 {
+		// Skip domain parts (e.g., "github.com", "owner")
+		// Return path starting from project root
+		return strings.Join(parts[2:], "/")
+	}
+	// Fallback: return as-is if path is short
+	return packagePath
 }
 
 // collectTestError collects error output for a failed test

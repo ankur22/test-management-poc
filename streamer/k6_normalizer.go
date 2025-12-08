@@ -59,12 +59,16 @@ func NormalizeK6Results(k6Summary *K6Summary, project string, testType string, t
 		endTime = startTime.Add(time.Duration(duration) * time.Millisecond)
 	}
 
+	// Extract file path from k6 script path
+	filePath := extractFilePathFromK6Script(k6Summary.Config.Script)
+
 	// Create individual test from overall status
 	tests := []Test{
 		{
 			Name:     testName,
 			Status:   status,
 			Duration: duration,
+			FilePath: filePath,
 		},
 	}
 
@@ -202,4 +206,14 @@ func determineK6Status(passMetric *K6Metric, failMetric *K6Metric, checks K6Chec
 func extractTestSuiteFromK6Script(scriptPath string) string {
 	base := filepath.Base(scriptPath)
 	return strings.TrimSuffix(base, filepath.Ext(base))
+}
+
+// extractFilePathFromK6Script extracts file path from k6 script path
+// Normalizes the script path to be relative to repo root
+func extractFilePathFromK6Script(scriptPath string) string {
+	if scriptPath == "" {
+		return ""
+	}
+	// Normalize the script path
+	return normalizeFilePath(scriptPath)
 }
