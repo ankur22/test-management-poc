@@ -75,7 +75,7 @@
             "axisPlacement": "auto",
             "barAlignment": 0,
             "drawStyle": "line",
-            "fillOpacity": 10,
+            "fillOpacity": 30,
             "gradientMode": "none",
             "hideFrom": {
               "tooltip": false,
@@ -83,12 +83,12 @@
               "legend": false
             },
             "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
+            "lineWidth": 2,
+            "pointSize": 6,
             "scaleDistribution": {
               "type": "linear"
             },
-            "showPoints": "never",
+            "showPoints": "auto",
             "spanNulls": false,
             "stacking": {
               "group": "A",
@@ -150,14 +150,15 @@
           },
           "editorMode": "code",
           "format": "time_series",
-          "queryText": "SELECT datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00') as time, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00')) as time, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
           "queryType": "table",
           "rawQuery": true,
-          "rawQueryText": "SELECT datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00') as time, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00')) as time, ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
           "refId": "A",
           "timeColumns": [
             "time"
-          ]
+          ],
+          "format": "time_series"
         }
       ],
       "title": "Pass Rate Trend",
@@ -245,10 +246,10 @@
           },
           "editorMode": "code",
           "format": "time_series",
-          "queryText": "SELECT datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00') as time, COUNT(*) as run_count FROM test_runs WHERE created_at >= datetime('now', '-30 days') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00')) as time, COUNT(*) as run_count FROM test_runs WHERE created_at >= datetime('now', '-30 days') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
           "queryType": "table",
           "rawQuery": true,
-          "rawQueryText": "SELECT datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00') as time, COUNT(*) as run_count FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00')) as time, COUNT(*) as run_count FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
           "refId": "A",
           "timeColumns": [
             "time"
@@ -276,7 +277,7 @@
             "axisPlacement": "auto",
             "barAlignment": 0,
             "drawStyle": "line",
-            "fillOpacity": 10,
+            "fillOpacity": 30,
             "gradientMode": "none",
             "hideFrom": {
               "tooltip": false,
@@ -284,12 +285,12 @@
               "legend": false
             },
             "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
+            "lineWidth": 2,
+            "pointSize": 6,
             "scaleDistribution": {
               "type": "linear"
             },
-            "showPoints": "never",
+            "showPoints": "auto",
             "spanNulls": false,
             "stacking": {
               "group": "A",
@@ -402,10 +403,10 @@
           },
           "editorMode": "code",
           "format": "time_series",
-          "queryText": "SELECT datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00') as time, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, SUM(CASE WHEN status = 'broken' THEN 1 ELSE 0 END) as broken, SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped FROM test_runs WHERE created_at >= datetime('now', '-30 days') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00')) as time, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, SUM(CASE WHEN status = 'broken' THEN 1 ELSE 0 END) as broken, SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped FROM test_runs WHERE created_at >= datetime('now', '-30 days') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
           "queryType": "table",
           "rawQuery": true,
-          "rawQueryText": "SELECT datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00') as time, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, SUM(CASE WHEN status = 'broken' THEN 1 ELSE 0 END) as broken, SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00')) as time, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed, SUM(CASE WHEN status = 'broken' THEN 1 ELSE 0 END) as broken, SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) as skipped FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
           "refId": "A",
           "timeColumns": [
             "time"
@@ -433,7 +434,7 @@
             "axisPlacement": "auto",
             "barAlignment": 0,
             "drawStyle": "line",
-            "fillOpacity": 10,
+            "fillOpacity": 30,
             "gradientMode": "none",
             "hideFrom": {
               "tooltip": false,
@@ -441,12 +442,12 @@
               "legend": false
             },
             "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
+            "lineWidth": 2,
+            "pointSize": 6,
             "scaleDistribution": {
               "type": "linear"
             },
-            "showPoints": "never",
+            "showPoints": "auto",
             "spanNulls": false,
             "stacking": {
               "group": "A",
@@ -508,10 +509,10 @@
           },
           "editorMode": "code",
           "format": "time_series",
-          "queryText": "SELECT datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00') as time, ROUND(100.0 * SUM(CASE WHEN status IN ('failed', 'broken') THEN 1 ELSE 0 END) / COUNT(*), 2) as failure_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
+          "queryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00')) as time, ROUND(100.0 * SUM(CASE WHEN status IN ('failed', 'broken') THEN 1 ELSE 0 END) / COUNT(*), 2) as failure_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
           "queryType": "table",
           "rawQuery": true,
-          "rawQueryText": "SELECT datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00') as time, ROUND(100.0 * SUM(CASE WHEN status IN ('failed', 'broken') THEN 1 ELSE 0 END) / COUNT(*), 2) as failure_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
+          "rawQueryText": "SELECT strftime('%Y-%m-%dT%H:%M:%SZ', datetime(strftime('%Y-%m-%d', created_at) || ' 00:00:00')) as time, ROUND(100.0 * SUM(CASE WHEN status IN ('failed', 'broken') THEN 1 ELSE 0 END) / COUNT(*), 2) as failure_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite') GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY time ASC",
           "refId": "A",
           "timeColumns": [
             "time"
