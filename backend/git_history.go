@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,19 +85,32 @@ func (s *GitHistoryService) GetFileAuthors(filePath string) ([]Author, error) {
 
 	// Normalize file path (ensure it's relative to repo root)
 	normalizedPath := s.normalizeFilePath(filePath)
+	// Trim any whitespace that might have been introduced (including newlines)
+	normalizedPath = strings.TrimSpace(normalizedPath)
+
+	if normalizedPath == "" {
+		return nil, fmt.Errorf("normalized file path is empty")
+	}
 
 	// Use git log to get unique authors
 	// Format: "name|email" per line
+	// Use CombinedOutput to capture stderr for debugging
 	cmd := exec.Command("git", "log", "--format=%an|%ae", "--", normalizedPath)
 	cmd.Dir = s.repoRoot
-	output, err := cmd.Output()
+	output, err := cmd.CombinedOutput()
 	if err != nil {
 		// File might not exist in git history (new file, moved, etc.)
 		if exitErr, ok := err.(*exec.ExitError); ok && exitErr.ExitCode() == 128 {
-			// Git error (file not found, etc.)
+			// Git error (file not found, etc.) - log for debugging
+			log.Printf("DEBUG: git log failed for path '%s' (normalized from '%s'), exit code 128, output: %s", normalizedPath, filePath, string(output))
 			return []Author{}, nil // Return empty list, not an error
 		}
-		return nil, fmt.Errorf("failed to get git log: %w", err)
+		log.Printf("DEBUG: git log error for path '%s': %v, output: %s", normalizedPath, err, string(output))
+		return nil, fmt.Errorf("failed to get git log for path '%s' (normalized from '%s'): %w", normalizedPath, filePath, err)
+	}
+
+	if len(output) == 0 {
+		return []Author{}, nil
 	}
 
 	// Parse output and deduplicate by email
@@ -259,6 +273,12 @@ func (s *GitHistoryService) normalizeFilePath(filePath string) string {
 		return ""
 	}
 
+	// Trim any whitespace/newlines first (important for paths from database)
+	filePath = strings.TrimSpace(filePath)
+	if filePath == "" {
+		return ""
+	}
+
 	// Remove leading slashes
 	filePath = strings.TrimPrefix(filePath, "/")
 
@@ -278,17 +298,31 @@ func (s *GitHistoryService) normalizeFilePath(filePath string) string {
 		}
 	}
 
-	// If path starts with "tests/" but doesn't exist in git, try "mock-project/tests/"
-	// This handles cases where the streamer normalized paths incorrectly
+	// If path starts with "tests/", always try "mock-project/tests/" first
+	// This handles cases where k6 files are under mock-project/tests/
 	if strings.HasPrefix(filePath, "tests/") {
-		// Check if file exists with mock-project prefix
 		mockProjectPath := "mock-project/" + filePath
+		// Check if file exists with mock-project prefix
 		cmd := exec.Command("git", "ls-files", "--error-unmatch", mockProjectPath)
 		cmd.Dir = s.repoRoot
+		// Suppress stderr to avoid noise
+		cmd.Stderr = nil
 		if err := cmd.Run(); err == nil {
 			// File exists with mock-project prefix, use that
 			return mockProjectPath
 		}
+		// If mock-project path doesn't exist, check original path
+		// (for non-k6 tests that might be directly under tests/)
+		cmd2 := exec.Command("git", "ls-files", "--error-unmatch", filePath)
+		cmd2.Dir = s.repoRoot
+		cmd2.Stderr = nil
+		if err2 := cmd2.Run(); err2 == nil {
+			// Original path exists, use it
+			return filePath
+		}
+		// Neither exists, but for k6 tests we know they're under mock-project
+		// Return mock-project path as fallback
+		return mockProjectPath
 	}
 
 	// If path is absolute, make it relative to repo root
