@@ -47,4 +47,5 @@ type Test struct {
 	Status   string `json:"status"`
 	Duration int64  `json:"duration_ms"`
 	Error    string `json:"error,omitempty"`
+	FilePath string `json:"file_path,omitempty"` // Path to test file (relative to repo root)
 }
