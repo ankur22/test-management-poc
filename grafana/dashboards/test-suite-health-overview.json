@@ -1,0 +1,770 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Card-based overview of all test suites showing health status, pass rates, and test breakdowns. Click on a test suite name to view detailed test runs.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 4,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Test Management Dashboard",
+      "tooltip": "View main test management dashboard",
+      "type": "link",
+      "url": "/d/test-management/test-management"
+    },
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Test Suite Detail",
+      "tooltip": "View detailed test runs for a specific test suite",
+      "type": "link",
+      "url": "/d/test-suite-detail/test-suite-detail?var-test_suite=${test_suite:raw}"
+    },
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Historical Trends",
+      "tooltip": "View historical trends dashboard",
+      "type": "link",
+      "url": "/d/historical-trends/historical-trends"
+    },
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Defect Analysis",
+      "tooltip": "View defect analysis dashboard",
+      "type": "link",
+      "url": "/d/defect-analysis/defect-analysis"
+    },
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Performance Metrics",
+      "tooltip": "View performance metrics dashboard",
+      "type": "link",
+      "url": "/d/performance-metrics/performance-metrics"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "SELECT COUNT(DISTINCT test_suite) as total_suites FROM test_runs WHERE created_at >= datetime('now', '-30 days')",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT COUNT(DISTINCT test_suite) as total_suites FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite')",
+          "refId": "A",
+          "timeColumns": []
+        }
+      ],
+      "title": "Total Test Suites",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "red",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "green",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "SELECT CASE WHEN COUNT(*) = 0 THEN 0 ELSE ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) END as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days')",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT CASE WHEN COUNT(*) = 0 THEN 0 ELSE ROUND(100.0 * SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) END as pass_rate FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite')",
+          "refId": "A",
+          "timeColumns": []
+        }
+      ],
+      "title": "Overall Pass Rate",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "SELECT COUNT(*) as total_runs FROM test_runs WHERE created_at >= datetime('now', '-30 days')",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT COUNT(*) as total_runs FROM test_runs WHERE created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite')",
+          "refId": "A",
+          "timeColumns": []
+        }
+      ],
+      "title": "Total Test Runs",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "SELECT COUNT(*) as total_defects FROM test_runs WHERE status IN ('failed', 'broken') AND created_at >= datetime('now', '-30 days')",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT COUNT(*) as total_defects FROM test_runs WHERE status IN ('failed', 'broken') AND created_at >= datetime('now', '-30 days') AND ('$tool' = '*' OR tool = '$tool') AND ('$test_type' = '*' OR test_type = '$test_type') AND ('$test_suite' = '*' OR test_suite = '$test_suite')",
+          "refId": "A",
+          "timeColumns": []
+        }
+      ],
+      "title": "Total Defects",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "test_suite"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 250
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": false,
+                    "title": "View Details",
+                    "url": "/d/test-suite-detail/test-suite-detail?var-test_suite=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "broken": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "! Broken"
+                      },
+                      "failed": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "✗ Failed"
+                      },
+                      "passed": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "✓ Passed"
+                      },
+                      "skipped": {
+                        "color": "purple",
+                        "index": 3,
+                        "text": "⊘ Skipped"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pass_rate"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": 0
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 70
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_run"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "avg_duration"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "total"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "palette-classic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "passed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "broken"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "skipped"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 20,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 5,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "last_run"
+          }
+        ]
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "sqlite"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "SELECT \n  tr.test_suite,\n  COUNT(*) as total_runs,\n  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,\n  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,\n  SUM(CASE WHEN tr.status = 'broken' THEN 1 ELSE 0 END) as broken,\n  SUM(CASE WHEN tr.status = 'skipped' THEN 1 ELSE 0 END) as skipped,\n  COUNT(*) as total,\n  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\n  datetime(MAX(tr.created_at)) as last_run,\n  MAX(tr.status) as status,\n  ROUND(AVG(tr.duration_ms), 0) as avg_duration\nFROM test_runs tr\nWHERE tr.created_at >= datetime('now', '-30 days')\n  AND ('*' = '*' OR tr.tool = '*')\n  AND ('*' = '*' OR tr.test_type = '*')\n  AND ('*' = '*' OR tr.test_suite = '*')\nGROUP BY tr.test_suite\nORDER BY last_run DESC",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "SELECT \n  tr.test_suite,\n  COUNT(*) as total_runs,\n  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,\n  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,\n  SUM(CASE WHEN tr.status = 'broken' THEN 1 ELSE 0 END) as broken,\n  SUM(CASE WHEN tr.status = 'skipped' THEN 1 ELSE 0 END) as skipped,\n  COUNT(*) as total,\n  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\n  datetime(MAX(tr.created_at)) as last_run,\n  MAX(tr.status) as status,\n  ROUND(AVG(tr.duration_ms), 0) as avg_duration\nFROM test_runs tr\nWHERE tr.created_at >= datetime('now', '-30 days')\n  AND ('$tool' = '*' OR tr.tool = '$tool')\n  AND ('$test_type' = '*' OR tr.test_type = '$test_type')\n  AND ('$test_suite' = '*' OR tr.test_suite = '$test_suite')\nGROUP BY tr.test_suite\nORDER BY last_run DESC",
+          "refId": "A",
+          "timeColumns": [
+            "last_run"
+          ]
+        }
+      ],
+      "title": "Test Suite Health Cards",
+      "type": "table"
+    }
+  ],
+  "preload": false,
+  "refresh": "5m",
+  "schemaVersion": 42,
+  "tags": [
+    "testing",
+    "qa",
+    "health",
+    "overview"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT tool FROM test_runs ORDER BY tool",
+        "includeAll": true,
+        "label": "Tool",
+        "name": "tool",
+        "options": [],
+        "query": "SELECT DISTINCT tool FROM test_runs ORDER BY tool",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT test_type FROM test_runs ORDER BY test_type",
+        "includeAll": true,
+        "label": "Test Type",
+        "name": "test_type",
+        "options": [],
+        "query": "SELECT DISTINCT test_type FROM test_runs ORDER BY test_type",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allValue": "*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "sqlite"
+        },
+        "definition": "SELECT DISTINCT test_suite FROM test_runs ORDER BY test_suite",
+        "includeAll": true,
+        "label": "Test Suite",
+        "name": "test_suite",
+        "options": [],
+        "query": "SELECT DISTINCT test_suite FROM test_runs ORDER BY test_suite",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Test Suite Health Overview",
+  "uid": "test-suite-health-overview",
+  "version": 1
+}
