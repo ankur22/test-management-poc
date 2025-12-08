@@ -41,7 +41,21 @@ func NewGitHistoryService(githubClient *GitHubClient) (*GitHistoryService, error
 }
 
 // findRepoRoot finds the git repository root by walking up from current directory
+// Also checks /repo if mounted in Docker container
 func findRepoRoot() (string, error) {
+	// First, check if /repo is mounted (Docker container scenario)
+	if repoRoot := os.Getenv("GIT_REPO_ROOT"); repoRoot != "" {
+		if _, err := os.Stat(filepath.Join(repoRoot, ".git")); err == nil {
+			return repoRoot, nil
+		}
+	}
+
+	// Check /repo directory (common Docker mount point)
+	if _, err := os.Stat("/repo/.git"); err == nil {
+		return "/repo", nil
+	}
+
+	// Otherwise, walk up from current directory
 	dir, err := os.Getwd()
 	if err != nil {
 		return "", err
@@ -247,6 +261,35 @@ func (s *GitHistoryService) normalizeFilePath(filePath string) string {
 
 	// Remove leading slashes
 	filePath = strings.TrimPrefix(filePath, "/")
+
+	// Remove common prefixes that might be added during test execution
+	// These prefixes can come from different test environments (CI/CD, local, etc.)
+	prefixesToRemove := []string{
+		"src/github.com/ankur22/test-management-poc/",
+		"test-management-poc/",
+		"src/github.com/",
+		"github.com/",
+	}
+
+	for _, prefix := range prefixesToRemove {
+		if strings.HasPrefix(filePath, prefix) {
+			filePath = strings.TrimPrefix(filePath, prefix)
+			break // Only remove one prefix
+		}
+	}
+
+	// If path starts with "tests/" but doesn't exist in git, try "mock-project/tests/"
+	// This handles cases where the streamer normalized paths incorrectly
+	if strings.HasPrefix(filePath, "tests/") {
+		// Check if file exists with mock-project prefix
+		mockProjectPath := "mock-project/" + filePath
+		cmd := exec.Command("git", "ls-files", "--error-unmatch", mockProjectPath)
+		cmd.Dir = s.repoRoot
+		if err := cmd.Run(); err == nil {
+			// File exists with mock-project prefix, use that
+			return mockProjectPath
+		}
+	}
 
 	// If path is absolute, make it relative to repo root
 	if filepath.IsAbs(filePath) {

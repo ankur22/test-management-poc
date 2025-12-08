@@ -11,9 +11,12 @@ services:
       - DB_PATH=/app/data/test_results.db
       - GITHUB_REPOSITORY=${GITHUB_REPOSITORY:-ankur22/test-management-poc}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - GIT_REPO_ROOT=/repo
     volumes:
       # Persist database
       - backend-data:/app/data
+      # Mount git repository for author tracking and git history extraction
+      - .:/repo:ro
     networks:
       - test-management-network
     restart: unless-stopped

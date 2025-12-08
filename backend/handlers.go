@@ -197,8 +197,13 @@ func (s *Server) extractAndStoreAuthorHistory(run *NormalizedTestRun) {
 			continue
 		}
 
-		// Get authors
-		authors, err := s.gitHistoryService.GetFileAuthors(filePath)
+		// Get authors - use normalized path from history if available, otherwise use original path
+		// (GetFileAuthors will normalize internally, but using the already-normalized path is more efficient)
+		authorsPath := filePath
+		if history != nil && history.FilePath != "" {
+			authorsPath = history.FilePath
+		}
+		authors, err := s.gitHistoryService.GetFileAuthors(authorsPath)
 		if err != nil {
 			log.Printf("Warning: Failed to get authors for file %s: %v", filePath, err)
 			continue
@@ -211,10 +216,16 @@ func (s *Server) extractAndStoreAuthorHistory(run *NormalizedTestRun) {
 			}
 		}
 
+		// Use normalized path from history (or normalize the original path)
+		normalizedPath := filePath
+		if history != nil && history.FilePath != "" {
+			normalizedPath = history.FilePath
+		}
+
 		// Save authors for each test in this file
 		for _, test := range run.Tests {
 			if test.FilePath == filePath {
-				if err := s.db.SaveTestAuthors(test.Name, run.TestSuite, filePath, authors, history); err != nil {
+				if err := s.db.SaveTestAuthors(test.Name, run.TestSuite, normalizedPath, authors, history); err != nil {
 					log.Printf("Warning: Failed to save authors for test %s: %v", test.Name, err)
 				}
 			}
