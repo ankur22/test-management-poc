@@ -343,6 +343,20 @@ func (db *DB) SaveTestAuthors(testName, testSuite, filePath string, authors []Au
 	// Save each author
 	for i, author := range authors {
 		authorID := fmt.Sprintf("%s-%s-%s-%d", testName, testSuite, author.Email, i)
+
+		// Generate GitHub URL if not already set
+		githubURL := author.GitHubURL
+		if githubURL == "" {
+			// If we have a GitHub handle, generate URL from handle
+			if author.GitHubHandle != "" {
+				githubURL = fmt.Sprintf("https://github.com/%s", author.GitHubHandle)
+			} else if author.Name != "" {
+				// Fallback: try to generate URL from author name (assuming it's a GitHub username)
+				// This is a best-effort approach - may not always be correct
+				githubURL = fmt.Sprintf("https://github.com/%s", author.Name)
+			}
+		}
+
 		_, err = tx.Exec(`
 			INSERT OR REPLACE INTO test_authors (
 				id, test_name, test_suite, file_path, author_name, author_email,
@@ -350,7 +364,7 @@ func (db *DB) SaveTestAuthors(testName, testSuite, filePath string, authors []Au
 			)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		`, authorID, testName, testSuite, filePath, author.Name, author.Email,
-			author.GitHubHandle, author.GitHubURL, firstSeenAt, lastModifiedAt, commitCount)
+			author.GitHubHandle, githubURL, firstSeenAt, lastModifiedAt, commitCount)
 		if err != nil {
 			return fmt.Errorf("failed to save test author: %w", err)
 		}

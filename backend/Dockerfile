@@ -15,7 +15,7 @@ RUN go build -o backend .
 # Final stage
 FROM alpine:latest
 
-RUN apk --no-cache add ca-certificates wget
+RUN apk --no-cache add ca-certificates wget git
 
 WORKDIR /app
 
