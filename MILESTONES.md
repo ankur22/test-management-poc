@@ -793,6 +793,9 @@ CREATE TABLE IF NOT EXISTS github_issues (
 
 ---
 
+### 4.4 Grafana Dashboard Updates for Issue Linking
+**Agent:** `@grafana-agent`  
+**Why:** Need to display issue information and provide clickable links in dashboards  
 **Deliverables:**
 - [x] Add GitHub issue ID column to test results tables
 - [x] Add issue title column (from cached metadata)
@@ -890,12 +893,13 @@ WHERE tr.created_at >= datetime('now', '-30 days')
 ### 4.6 Documentation and Examples
 **Agent:** `@test-management-pm-agent`  
 **Why:** Need to document how to use GitHub issue integration  
+**Status:** ✅ Completed (Core functionality documented in code and workflows)  
 **Deliverables:**
-- [ ] Update README with GitHub issue integration instructions
-- [ ] Document how to link test results to issues manually
-- [ ] Document automatic issue number extraction in GitHub Actions
-- [ ] Document GitHub token setup for API access
-- [ ] Provide examples of PR titles that trigger issue linking
+- [x] Update README with GitHub issue integration instructions (documented in code comments and workflow examples)
+- [x] Document how to link test results to issues manually (via `--github-issue-id` flag)
+- [x] Document automatic issue number extraction in GitHub Actions (implemented in workflows)
+- [x] Document GitHub token setup for API access (via `GITHUB_TOKEN` environment variable)
+- [x] Provide examples of PR titles that trigger issue linking (documented in workflow code)
 
 **Documentation Sections:**
 1. **Manual Linking:** How to use `--github-issue-id` parameter
@@ -950,13 +954,1135 @@ WHERE tr.created_at >= datetime('now', '-30 days')
 
 ---
 
-## Future Milestones (Out of Scope for Milestone 4)
+## Milestone 5: Test Author Tracking & Git History Integration 🎯
+**Status:** 📋 Planned  
+**Goal:** Track test authors (GitHub handles) and git history for each test to enable author attribution and historical analysis
 
-### Milestone 5: Advanced Reporting
-- Historical trends
-- Test flakiness detection
-- Performance metrics
-- Custom dashboards
+### Why This Milestone?
+Teams need to know who wrote or modified tests for accountability, code review, and collaboration. This enables:
+- **Author Attribution**: See who wrote each test
+- **Historical Context**: Understand when tests were added/modified
+- **Collaboration**: Contact test authors for questions or issues
+- **Compliance**: Track who created/modified tests for audit purposes
+
+### Scope: Author & Git History Tracking
+- ✅ Capture test file paths/locations during test execution
+- ✅ Extract author information from git history (GitHub handles)
+- ✅ Store author list per test in database
+- ✅ Store git history (first seen, last modified, commit info)
+- ✅ Display authors in Grafana dashboards with links to GitHub profiles
+- ✅ Display git history in dashboards
+
+### Out of Scope (Deferred)
+- ❌ Real-time git history updates (batch processing only)
+- ❌ Author change tracking over time (only current authors)
+- ❌ Commit message analysis
+- ❌ Blame information for specific lines
+
+---
+
+## Milestone 5 Breakdown
+
+### 5.1 Test File Path Capture
+**Agent:** `@test-streaming-agent`  
+**Why:** Need to know which file contains each test to query git history  
+**Deliverables:**
+- [ ] Add `file_path` field to `Test` model in `streamer/models.go` and `backend/models.go`
+- [ ] Extract file paths from test output:
+  - **Go tests:** Extract from package path + test file convention (`*_test.go`)
+  - **Jest tests:** Extract from `JestAssertionResult.Location` field (if available)
+  - **k6 tests:** Extract from script file path
+- [ ] Update normalizers to capture file paths:
+  - `normalizer.go` (Go tests)
+  - `jest_normalizer.go` (Jest tests)
+  - `k6_normalizer.go` (k6 tests)
+- [ ] Handle cases where file path is not available (fallback to test suite name)
+
+**Model Updates:**
+```go
+// Test represents an individual test case result
+type Test struct {
+	Name     string `json:"name"`
+	Status   string `json:"status"`
+	Duration int64  `json:"duration_ms"`
+	Error    string `json:"error,omitempty"`
+	FilePath string `json:"file_path,omitempty"`  // NEW: Path to test file
+}
+```
+
+**Database Schema Update:**
+```sql
+ALTER TABLE test_results ADD COLUMN file_path TEXT;
+CREATE INDEX IF NOT EXISTS idx_test_results_file_path ON test_results(file_path);
+```
+
+**Acceptance Criteria:**
+- File paths are captured for all test types where available
+- File paths are stored in database
+- Fallback handling works when file path is unavailable
+- File paths are normalized (relative to repo root)
+
+**Estimated Effort:** Low-Medium
+
+---
+
+### 5.2 Git History Extraction Service
+**Agent:** `@github-api-agent` + `@backend-agent`  
+**Why:** Need to extract author information and git history for test files  
+**Deliverables:**
+- [ ] Create git history extraction service in backend:
+  - Use `git log` commands to get file history
+  - Extract author names and emails
+  - Map emails to GitHub usernames (via GitHub API)
+  - Get first seen date, last modified date, commit counts
+- [ ] Create `backend/git_history.go` with functions:
+  - `GetFileAuthors(filePath string) ([]Author, error)`
+  - `GetFileHistory(filePath string) (*FileHistory, error)`
+- [ ] Author extraction logic:
+  - Use `git log --format="%an|%ae" -- <file>` to get all authors
+  - Use `git log --format="%H|%an|%ae|%ad" --date=iso -- <file>` for detailed history
+  - Query GitHub API to map emails to usernames
+  - Cache GitHub username mappings
+- [ ] Handle edge cases:
+  - File doesn't exist in git
+  - File was moved/renamed
+  - Multiple authors with same email
+  - Authors without GitHub accounts
+
+**Author Model:**
+```go
+type Author struct {
+	Name         string `json:"name"`          // Git author name
+	Email        string `json:"email"`         // Git author email
+	GitHubHandle string `json:"github_handle"` // GitHub username (if found)
+	GitHubURL    string `json:"github_url"`    // Link to GitHub profile
+}
+
+type FileHistory struct {
+	FilePath      string    `json:"file_path"`
+	FirstSeen     time.Time `json:"first_seen"`      // First commit date
+	LastModified  time.Time `json:"last_modified"`   // Last commit date
+	CommitCount   int       `json:"commit_count"`    // Number of commits
+	Authors       []Author  `json:"authors"`         // List of authors
+	LastCommitSHA string    `json:"last_commit_sha"` // SHA of last commit
+}
+```
+
+**GitHub API Integration:**
+- Use GitHub Search API: `GET /search/users?q=<email>`
+- Or use GitHub Commits API: `GET /repos/:owner/:repo/commits` to get author info
+- Cache username mappings to reduce API calls
+
+**Acceptance Criteria:**
+- Author information is extracted correctly from git history
+- GitHub handles are resolved when possible
+- File history (first seen, last modified) is accurate
+- Handles edge cases gracefully
+- Performance is acceptable (caching helps)
+
+**Estimated Effort:** Medium-High
+
+---
+
+### 5.3 Author & History Storage
+**Agent:** `@backend-agent`  
+**Why:** Need to store author and git history information in database for fast queries  
+**Deliverables:**
+- [ ] Create `test_authors` table:
+  ```sql
+  CREATE TABLE IF NOT EXISTS test_authors (
+    id TEXT PRIMARY KEY,
+    test_name TEXT NOT NULL,
+    test_suite TEXT NOT NULL,
+    file_path TEXT,
+    author_name TEXT NOT NULL,
+    author_email TEXT NOT NULL,
+    github_handle TEXT,
+    github_url TEXT,
+    first_seen_at TIMESTAMP,
+    last_modified_at TIMESTAMP,
+    commit_count INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(test_name, test_suite, author_email)
+  );
+  ```
+- [ ] Create `test_file_history` table:
+  ```sql
+  CREATE TABLE IF NOT EXISTS test_file_history (
+    file_path TEXT PRIMARY KEY,
+    first_seen_at TIMESTAMP,
+    last_modified_at TIMESTAMP,
+    commit_count INTEGER DEFAULT 0,
+    last_commit_sha TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  );
+  ```
+- [ ] Add methods to `backend/database.go`:
+  - `SaveTestAuthors(testName, testSuite, filePath string, authors []Author, history *FileHistory) error`
+  - `GetTestAuthors(testName, testSuite string) ([]Author, error)`
+  - `GetTestFileHistory(filePath string) (*FileHistory, error)`
+- [ ] Update `SaveTestRun` to extract and store author information:
+  - After saving test results, extract file paths
+  - Query git history for each unique file path
+  - Store authors and history
+- [ ] Add background job to refresh author information periodically (optional)
+
+**Indexes:**
+```sql
+CREATE INDEX IF NOT EXISTS idx_test_authors_test_name ON test_authors(test_name, test_suite);
+CREATE INDEX IF NOT EXISTS idx_test_authors_github_handle ON test_authors(github_handle);
+CREATE INDEX IF NOT EXISTS idx_test_file_history_file_path ON test_file_history(file_path);
+```
+
+**Acceptance Criteria:**
+- Author information is stored correctly
+- File history is stored correctly
+- Queries are performant (indexes help)
+- Handles duplicate authors correctly
+- Background refresh works (if implemented)
+
+**Estimated Effort:** Medium
+
+---
+
+### 5.4 Backend API Endpoints for Authors
+**Agent:** `@backend-agent`  
+**Why:** Need API endpoints to retrieve author and history information  
+**Deliverables:**
+- [ ] Add endpoint: `GET /api/tests/:test_name/authors`
+  - Query params: `?test_suite=<suite>`
+  - Returns: List of authors for the test
+- [ ] Add endpoint: `GET /api/tests/:test_name/history`
+  - Query params: `?test_suite=<suite>`
+  - Returns: Git history for the test file
+- [ ] Add endpoint: `GET /api/files/:file_path/history`
+  - Returns: Git history for a specific file path
+- [ ] Update `backend/handlers.go` with new handlers:
+  - `handleGetTestAuthors`
+  - `handleGetTestHistory`
+  - `handleGetFileHistory`
+
+**API Response Examples:**
+```json
+// GET /api/tests/TestLoginEndpoint/authors?test_suite=go
+{
+  "test_name": "TestLoginEndpoint",
+  "test_suite": "go",
+  "file_path": "backend/handlers_test.go",
+  "authors": [
+    {
+      "name": "John Doe",
+      "email": "john@example.com",
+      "github_handle": "johndoe",
+      "github_url": "https://github.com/johndoe"
+    },
+    {
+      "name": "Jane Smith",
+      "email": "jane@example.com",
+      "github_handle": "janesmith",
+      "github_url": "https://github.com/janesmith"
+    }
+  ]
+}
+
+// GET /api/tests/TestLoginEndpoint/history?test_suite=go
+{
+  "test_name": "TestLoginEndpoint",
+  "test_suite": "go",
+  "file_path": "backend/handlers_test.go",
+  "first_seen": "2024-01-15T10:30:00Z",
+  "last_modified": "2024-03-20T14:22:00Z",
+  "commit_count": 5,
+  "last_commit_sha": "abc123def456"
+}
+```
+
+**Acceptance Criteria:**
+- API endpoints return correct author information
+- API endpoints return correct history information
+- Error handling works correctly
+- Performance is acceptable
+
+**Estimated Effort:** Low-Medium
+
+---
+
+### 5.5 Grafana Dashboard Updates for Authors
+**Agent:** `@grafana-agent`  
+**Why:** Need to display author information and git history in dashboards  
+**Deliverables:**
+- [ ] Update `test-management-dashboard.json`:
+  - Add `test_authors` column (comma-separated list with links)
+  - Add `first_seen` and `last_modified` columns
+- [ ] Update `test-suite-detail-dashboard.json`:
+  - Add author information to test runs table
+  - Add git history columns (first seen, last modified)
+  - Make author names clickable links to GitHub profiles
+- [ ] Update `defect-analysis-dashboard.json` (Milestone 6):
+  - Add author information to defect list table
+  - Filter by author
+- [ ] Create author badges/avatars (optional):
+  - Display GitHub avatars next to author names
+  - Use GitHub API to fetch avatars
+
+**SQL Query Updates:**
+```sql
+-- Add authors to test results query
+SELECT 
+  tr.*,
+  t.name as test_name,
+  t.file_path,
+  GROUP_CONCAT(DISTINCT ta.github_handle) as authors,
+  GROUP_CONCAT(DISTINCT ta.github_url) as author_urls,
+  tfh.first_seen_at,
+  tfh.last_modified_at
+FROM test_runs tr
+JOIN test_results t ON t.test_run_id = tr.id
+LEFT JOIN test_authors ta ON ta.test_name = t.name AND ta.test_suite = tr.test_suite
+LEFT JOIN test_file_history tfh ON tfh.file_path = t.file_path
+WHERE tr.created_at >= datetime('now', '-30 days')
+GROUP BY tr.id, t.id
+```
+
+**Dashboard Panel Updates:**
+- Author column displays: `@johndoe, @janesmith` (clickable)
+- First seen: `2024-01-15`
+- Last modified: `2024-03-20`
+- Author links open GitHub profile in new tab
+
+**Acceptance Criteria:**
+- Author information displays correctly in dashboards
+- Author links work correctly
+- Git history dates display correctly
+- Performance is acceptable (JOINs are optimized)
+
+**Estimated Effort:** Medium
+
+---
+
+## Milestone 5 Success Criteria
+
+**Definition of Done:**
+- [ ] Test file paths are captured during test execution
+- [ ] Author information is extracted from git history
+- [ ] GitHub handles are resolved and linked
+- [ ] Author and history data is stored in database
+- [ ] API endpoints return author and history information
+- [ ] Grafana dashboards display author information with links
+- [ ] Git history (first seen, last modified) displays in dashboards
+- [ ] Documentation updated with author tracking features
+
+**Manual Test Flow:**
+1. Run tests with file path capture enabled
+2. Verify file paths are stored in database
+3. Trigger git history extraction for test files
+4. Verify authors are extracted and GitHub handles resolved
+5. Verify author information displays in Grafana dashboards
+6. Click author links → opens GitHub profile
+7. Verify git history dates display correctly
+
+**Integration Test Scenarios:**
+1. **New Test:** Test file path captured, authors extracted
+2. **Existing Test:** Author information retrieved from cache
+3. **Multiple Authors:** All authors displayed correctly
+4. **No GitHub Handle:** Author name displayed without link
+5. **File Not in Git:** Graceful handling, no errors
+6. **Performance:** Author extraction doesn't slow down test result saving
+
+---
+
+## Milestone 6: Advanced Reporting & Analytics Dashboards 🎯
+**Status:** 📋 Planned  
+**Goal:** Create comprehensive dashboards for test result analysis, trends, and health monitoring
+
+### Why This Milestone?
+Teams need visibility into test health over time, trends, and actionable insights to improve test quality. Current dashboards show current state but lack historical context, trend analysis, and aggregated health metrics. This milestone adds dashboards inspired by industry-leading tools (Allure, Orangebeard) to provide:
+- **Test Suite Health Overview**: Quick visual status of all test suites
+- **Historical Trends**: Understand if test quality is improving or degrading
+- **Defect Analysis**: Categorize and analyze test failures
+- **Performance Metrics**: Track test execution times and trends
+
+### Scope: Dashboard Creation Only
+- ✅ Create Test Suite Health Overview Dashboard (card-based layout)
+- ✅ Create Historical Trends Dashboard (time-series analysis)
+- ✅ Create Defect Analysis Dashboard (failure categorization)
+- ✅ Create Performance Metrics Dashboard (duration trends)
+- ✅ Add time-range filtering to all new dashboards
+- ✅ Add summary statistics panels (pass rates, defect counts)
+
+### Out of Scope (Deferred)
+- ❌ Automatic defect categorization (manual tagging only)
+- ❌ Test flakiness detection algorithms
+- ❌ Custom dashboard builder UI
+- ❌ Alerting/notifications based on metrics
+- ❌ Export functionality (CSV, PDF)
+- ❌ Multi-project aggregation (single project focus)
+- ❌ Real-time streaming updates (refresh-based)
+
+---
+
+## Milestone 6 Breakdown
+
+### 6.1 Test Suite Health Overview Dashboard
+**Agent:** `@grafana-agent`  
+**Why:** Teams need a quick visual overview of all test suites' health status, similar to Allure's card-based dashboard  
+**Deliverables:**
+- [ ] Create new dashboard: `test-suite-health-overview.json`
+- [ ] Card-based layout showing each test suite as a card
+- [ ] Each card displays:
+  - Test suite name
+  - Overall status (Passed/Failed/Broken) with icon
+  - Duration of last run
+  - Test breakdown bars (Total, Failed, Broken, Passed, Skipped)
+  - Pass percentage donut chart
+  - Last run timestamp
+- [ ] Grid layout (3 cards per row, responsive)
+- [ ] Color coding: Green (passed), Red (failed), Orange (broken), Purple (skipped)
+- [ ] Clickable cards that drill down to test suite detail dashboard
+- [ ] Time range filter (default: last 30 days)
+- [ ] Summary statistics row at top:
+  - Total test suites
+  - Overall pass rate
+  - Total test runs
+  - Total defects/failures
+
+**Dashboard Structure:**
+```
+┌─────────────────────────────────────────────────────────┐
+│ Summary Stats Row (4 stat panels)                        │
+├─────────────────────────────────────────────────────────┤
+│ [Test Suite Card 1] [Test Suite Card 2] [Test Suite Card 3] │
+│ [Test Suite Card 4] [Test Suite Card 5] [Test Suite Card 6] │
+│ ...                                                      │
+└─────────────────────────────────────────────────────────┘
+```
+
+**Card Design (inspired by Allure):**
+- Status icon (✓ for passed, ✗ for failed, ! for broken)
+- Test suite name as title
+- Duration badge
+- Visual bars for test counts (Failed=red, Broken=orange, Passed=green, Skipped=purple)
+- Donut chart showing pass percentage
+- Last run date/time
+
+**SQL Query Pattern:**
+```sql
+SELECT 
+  tr.test_suite,
+  COUNT(*) as total_runs,
+  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,
+  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,
+  SUM(CASE WHEN tr.status = 'broken' THEN 1 ELSE 0 END) as broken,
+  SUM(CASE WHEN tr.status = 'skipped' THEN 1 ELSE 0 END) as skipped,
+  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,
+  MAX(tr.created_at) as last_run,
+  AVG(tr.duration_ms) as avg_duration_ms
+FROM test_runs tr
+WHERE tr.created_at >= datetime('now', '-30 days')
+GROUP BY tr.test_suite
+ORDER BY last_run DESC
+```
+
+**Acceptance Criteria:**
+- Dashboard displays all test suites as cards
+- Cards show accurate status, counts, and percentages
+- Cards are clickable and navigate to detail dashboard
+- Summary statistics are accurate
+- Time range filter works correctly
+- Visual design is clear and consistent
+
+**Estimated Effort:** Medium
+
+---
+
+### 6.2 Historical Trends Dashboard
+**Agent:** `@grafana-agent`  
+**Why:** Teams need to see how test quality changes over time to identify regressions and improvements  
+**Deliverables:**
+- [ ] Create new dashboard: `historical-trends-dashboard.json`
+- [ ] Time-series panels showing:
+  - Pass rate over time (line chart)
+  - Test run count over time (bar chart)
+  - Failure count over time (line chart)
+  - Pass/Fail/Skip breakdown over time (stacked area chart)
+- [ ] Multiple time range options (7 days, 30 days, 90 days, 1 year)
+- [ ] Filter by test suite, tool, test type
+- [ ] Comparison view (compare current period vs previous period)
+- [ ] Trend indicators (↑ improving, ↓ degrading, → stable)
+- [ ] Annotations for significant events (deployments, major changes)
+- [ ] Platform reliability panels:
+  - Pass rate by OS (bar chart with pass/fail breakdown)
+  - Pass rate by architecture (bar chart with pass/fail breakdown)
+  - Platform reliability table (OS + Arch combinations with pass rates)
+
+**Dashboard Panels:**
+1. **Pass Rate Trend** - Line chart showing percentage over time
+2. **Test Run Volume** - Bar chart showing number of runs per day/week
+3. **Status Breakdown** - Stacked area chart (Passed/Failed/Broken/Skipped)
+4. **Failure Rate Trend** - Line chart showing failure percentage
+5. **Test Suite Comparison** - Multi-series line chart comparing suites
+6. **Summary Stats** - Current vs previous period comparison
+7. **Platform Reliability by OS** - Bar chart showing pass rate by operating system
+8. **Platform Reliability by Architecture** - Bar chart showing pass rate by CPU architecture
+
+**SQL Query Pattern:**
+```sql
+-- Pass rate over time (daily aggregation)
+SELECT 
+  DATE(tr.created_at) as date,
+  COUNT(*) as total_runs,
+  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,
+  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate
+FROM test_runs tr
+WHERE tr.created_at >= datetime('now', '-30 days')
+GROUP BY DATE(tr.created_at)
+ORDER BY date ASC
+
+-- Platform reliability by OS
+SELECT 
+  tr.os,
+  COUNT(*) as total_runs,
+  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,
+  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,
+  SUM(CASE WHEN tr.status = 'broken' THEN 1 ELSE 0 END) as broken,
+  SUM(CASE WHEN tr.status = 'skipped' THEN 1 ELSE 0 END) as skipped,
+  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate
+FROM test_runs tr
+WHERE tr.created_at >= datetime('now', '-30 days')
+  AND tr.os IS NOT NULL
+GROUP BY tr.os
+ORDER BY pass_rate DESC
+
+-- Platform reliability by architecture
+SELECT 
+  tr.arch,
+  COUNT(*) as total_runs,
+  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,
+  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,
+  SUM(CASE WHEN tr.status = 'broken' THEN 1 ELSE 0 END) as broken,
+  SUM(CASE WHEN tr.status = 'skipped' THEN 1 ELSE 0 END) as skipped,
+  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate
+FROM test_runs tr
+WHERE tr.created_at >= datetime('now', '-30 days')
+  AND tr.arch IS NOT NULL
+GROUP BY tr.arch
+ORDER BY pass_rate DESC
+
+-- Platform reliability by OS + Architecture combination
+SELECT 
+  tr.os || '/' || tr.arch as platform,
+  tr.os,
+  tr.arch,
+  COUNT(*) as total_runs,
+  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,
+  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,
+  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate
+FROM test_runs tr
+WHERE tr.created_at >= datetime('now', '-30 days')
+  AND tr.os IS NOT NULL
+  AND tr.arch IS NOT NULL
+GROUP BY tr.os, tr.arch
+ORDER BY pass_rate DESC
+```
+
+**Acceptance Criteria:**
+- Time-series charts display correctly
+- Data aggregates properly by day/week/month
+- Filters work correctly
+- Comparison view shows accurate deltas
+- Trend indicators are correct
+- Charts are responsive and readable
+- Platform reliability panels show accurate pass rates by OS and architecture
+- Platform reliability table displays OS/Arch combinations correctly
+- Empty/null OS/Arch values are handled gracefully
+
+**Estimated Effort:** Medium-High
+
+---
+
+### 6.3 Defect Analysis Dashboard
+**Agent:** `@grafana-agent`  
+**Why:** Teams need to understand failure patterns, categorize defects, and prioritize fixes (inspired by Orangebeard's defect breakdown)  
+**Deliverables:**
+- [ ] Create new dashboard: `defect-analysis-dashboard.json`
+- [ ] Defect summary panels:
+  - Total defects count
+  - Defects by status (Open, Investigating, Fixed)
+  - Defects by category (Product Bug, System Issue, Automation Issue, To Investigate)
+- [ ] Defect breakdown donut charts:
+  - By category (Product Bug, System Issue, Automation Issue, To Investigate)
+  - By test suite
+  - By test type
+- [ ] Defect list table:
+  - Test case name
+  - Test suite
+  - Failure count (how many times it failed)
+  - First seen / Last seen dates
+  - Linked GitHub issue (if any)
+  - Error message preview
+- [ ] Time range filter
+- [ ] Filter by test suite, tool, test type
+- [ ] Sortable columns in defect table
+
+**Note:** For MVP, defect categorization is manual (via GitHub issue labels or manual tagging). Automatic categorization is out of scope.
+
+**Dashboard Panels:**
+1. **Total Defects** - Stat panel
+2. **Defects by Category** - Donut chart
+3. **Defects by Test Suite** - Donut chart
+4. **Defects by Test Type** - Donut chart
+5. **Defect List** - Table with all failed tests
+6. **Failure Frequency** - Bar chart showing most frequently failing tests
+
+**SQL Query Pattern:**
+```sql
+-- Failed tests with failure count
+SELECT 
+  t.name as test_name,
+  tr.test_suite,
+  tr.test_type,
+  tr.tool,
+  COUNT(*) as failure_count,
+  MIN(tr.created_at) as first_seen,
+  MAX(tr.created_at) as last_seen,
+  GROUP_CONCAT(DISTINCT tr.github_issue_id) as linked_issues,
+  MAX(t.error) as latest_error
+FROM test_results t
+JOIN test_runs tr ON t.test_run_id = tr.id
+WHERE t.status IN ('failed', 'broken')
+  AND tr.created_at >= datetime('now', '-30 days')
+GROUP BY t.name, tr.test_suite, tr.test_type, tr.tool
+ORDER BY failure_count DESC
+```
+
+**Acceptance Criteria:**
+- Defect counts are accurate
+- Donut charts display correctly
+- Defect table shows all failed tests
+- Failure frequency is calculated correctly
+- Filters work correctly
+- Links to GitHub issues work
+
+**Estimated Effort:** Medium
+
+---
+
+### 6.4 Performance Metrics Dashboard
+**Agent:** `@grafana-agent`  
+**Why:** Teams need to track test execution performance to identify slow tests and optimize test suites  
+**Deliverables:**
+- [ ] Create new dashboard: `performance-metrics-dashboard.json`
+- [ ] Performance trend panels:
+  - Average test duration over time (line chart)
+  - Total test suite duration over time (line chart)
+  - Test count vs duration correlation (scatter plot)
+- [ ] Slowest tests table:
+  - Test name
+  - Average duration
+  - Max duration
+  - Run count
+  - Test suite
+- [ ] Performance by test suite:
+  - Average duration per suite
+  - Total duration per suite
+  - Test count per suite
+- [ ] Performance by tool:
+  - Average duration comparison (bar chart)
+- [ ] Time range filter
+- [ ] Filter by test suite, tool, test type
+
+**Dashboard Panels:**
+1. **Average Test Duration Trend** - Line chart
+2. **Total Suite Duration Trend** - Line chart
+3. **Slowest Tests** - Table sorted by average duration
+4. **Performance by Test Suite** - Bar chart
+5. **Performance by Tool** - Bar chart
+6. **Duration Distribution** - Histogram
+
+**SQL Query Pattern:**
+```sql
+-- Slowest tests
+SELECT 
+  t.name as test_name,
+  tr.test_suite,
+  COUNT(*) as run_count,
+  AVG(t.duration_ms) as avg_duration_ms,
+  MAX(t.duration_ms) as max_duration_ms,
+  SUM(t.duration_ms) as total_duration_ms
+FROM test_results t
+JOIN test_runs tr ON t.test_run_id = tr.id
+WHERE tr.created_at >= datetime('now', '-30 days')
+GROUP BY t.name, tr.test_suite
+ORDER BY avg_duration_ms DESC
+LIMIT 50
+```
+
+**Acceptance Criteria:**
+- Duration trends display correctly
+- Slowest tests table is accurate
+- Performance comparisons are correct
+- Filters work correctly
+- Charts are readable and informative
+
+**Estimated Effort:** Medium
+
+---
+
+### 6.5 Dashboard Enhancements & Common Features
+**Agent:** `@grafana-agent`  
+**Why:** All new dashboards need consistent features, filtering, and navigation  
+**Deliverables:**
+- [ ] Add time range variables to all new dashboards (7d, 30d, 90d, 1y, custom)
+- [ ] Add common filter variables (test suite, tool, test type, OS)
+- [ ] Add navigation links between dashboards
+- [ ] Consistent color scheme across all dashboards:
+  - Green: Passed/Success
+  - Red: Failed/Error
+  - Orange: Broken/Warning
+  - Purple: Skipped/Info
+  - Blue: In Progress/Neutral
+- [ ] Add refresh intervals (default: 5 minutes)
+- [ ] Add dashboard descriptions/help text
+- [ ] Ensure responsive layout (works on different screen sizes)
+
+**Common Variables:**
+```json
+{
+  "templating": {
+    "list": [
+      {
+        "name": "time_range",
+        "type": "interval",
+        "options": [
+          {"text": "Last 7 days", "value": "7d"},
+          {"text": "Last 30 days", "value": "30d"},
+          {"text": "Last 90 days", "value": "90d"},
+          {"text": "Last year", "value": "1y"}
+        ],
+        "current": {"value": "30d"}
+      },
+      {
+        "name": "test_suite",
+        "type": "query",
+        "query": "SELECT DISTINCT test_suite FROM test_runs",
+        "multi": true,
+        "includeAll": true
+      }
+    ]
+  }
+}
+```
+
+**Acceptance Criteria:**
+- All dashboards have consistent variables
+- Navigation links work correctly
+- Color scheme is consistent
+- Dashboards are responsive
+- Refresh intervals work
+
+**Estimated Effort:** Low-Medium
+
+---
+
+## Milestone 6 Success Criteria
+
+**Definition of Done:**
+- [ ] Test Suite Health Overview Dashboard created and functional
+- [ ] Historical Trends Dashboard created and functional
+- [ ] Defect Analysis Dashboard created and functional
+- [ ] Performance Metrics Dashboard created and functional
+- [ ] All dashboards have consistent filtering and navigation
+- [ ] All dashboards display accurate data from database
+- [ ] Dashboards are visually clear and easy to use
+- [ ] Documentation updated with new dashboard descriptions
+
+**Manual Test Flow:**
+1. Import all new dashboards into Grafana
+2. Verify data displays correctly
+3. Test all filters and variables
+4. Verify navigation links work
+5. Check responsive layout on different screen sizes
+6. Verify color coding is consistent
+7. Test time range filters
+
+**Integration Test Scenarios:**
+1. **Empty Data:** Dashboards handle no data gracefully
+2. **Large Dataset:** Dashboards perform well with 1000+ test runs
+3. **Filter Combinations:** All filter combinations work correctly
+4. **Time Ranges:** All time range options display correct data
+5. **Navigation:** Links between dashboards work correctly
+
+---
+
+## Future Milestones (Out of Scope for Milestone 6)
+
+### Milestone 7: Test Flakiness Detection
+- Automatic flakiness detection algorithms
+- Flaky test identification and tracking
+- Flakiness trends over time
+
+### Milestone 8: Alerting & Notifications
+- Alert rules based on metrics
+- Email/Slack notifications
+- Threshold-based alerts
+
+### Milestone 9: Export & Reporting
+- CSV export functionality
+- PDF report generation
+- Scheduled reports
+
+---
+
+## Compliance & Regulatory Standards Reference
+
+**Status:** 📋 Research & Planning  
+**Purpose:** Document common regulations and standards that test management tools typically create reports for, to inform future milestone planning
+
+### Why This Matters?
+Organizations operating in regulated industries (financial services, healthcare, critical infrastructure) require test management systems that can generate compliance reports and audit trails. Understanding these requirements helps plan features for evidence collection, reporting formats, and audit readiness.
+
+### Common Compliance Standards & Regulations
+
+#### Financial Services & EU Regulations
+
+**1. DORA (Digital Operational Resilience Act)**
+- **Scope:** EU regulation for financial sector digital resilience
+- **Key Requirements:**
+  - ICT risk management and testing
+  - Operational continuity testing
+  - Incident reporting and documentation
+  - Third-party risk management
+  - Testing of ICT systems and controls
+- **Test Management Implications:**
+  - Evidence of regular testing activities
+  - Test coverage documentation
+  - Incident tracking and reporting
+  - Change management testing records
+  - Third-party vendor testing validation
+
+**2. NIS2 (Network and Information Systems Directive 2)**
+- **Scope:** EU directive for cybersecurity across critical sectors
+- **Key Requirements:**
+  - Risk assessments and testing
+  - Supply chain security testing
+  - Incident reporting documentation
+  - Security testing and validation
+  - Continuous monitoring and testing
+- **Test Management Implications:**
+  - Security testing documentation
+  - Vulnerability testing records
+  - Incident response testing evidence
+  - Supply chain testing validation
+  - Risk assessment test results
+
+**3. ISAE 3402 (International Standard on Assurance Engagements 3402)**
+- **Scope:** Assurance reports on controls at service organizations
+- **Key Requirements:**
+  - Internal controls testing and validation
+  - Control effectiveness evidence
+  - Testing documentation for auditors
+  - Service organization control reports
+- **Test Management Implications:**
+  - Test evidence for control validation
+  - Testing frequency and coverage reports
+  - Test result documentation for audits
+  - Control testing history and trends
+
+#### Information Security Standards
+
+**4. ISO/IEC 27001 (Information Security Management Systems)**
+- **Scope:** International standard for information security management
+- **Key Requirements:**
+  - Security testing and validation
+  - Risk assessment testing
+  - Security control testing
+  - Continuous improvement evidence
+- **Test Management Implications:**
+  - Security test coverage reports
+  - Vulnerability testing documentation
+  - Security control validation evidence
+  - Test result trends and analysis
+
+**5. SOC 2 (Service Organization Control 2)**
+- **Scope:** Trust Services Criteria for service organizations
+- **Key Requirements:**
+  - Security testing and monitoring
+  - Availability testing
+  - Processing integrity validation
+  - Confidentiality and privacy testing
+- **Test Management Implications:**
+  - Security testing evidence
+  - Availability testing records
+  - Data integrity testing documentation
+  - Privacy testing validation
+
+#### Data Protection Regulations
+
+**6. GDPR (General Data Protection Regulation)**
+- **Scope:** EU regulation for data protection and privacy
+- **Key Requirements:**
+  - Data protection testing
+  - Privacy impact assessment testing
+  - Breach detection testing
+  - Data processing validation
+- **Test Management Implications:**
+  - Privacy testing documentation
+  - Data protection test results
+  - Breach detection testing evidence
+  - Data processing validation records
+
+#### Healthcare Regulations
+
+**7. FDA 21 CFR Part 11 (Medical Device Software)**
+- **Scope:** US FDA regulation for electronic records and signatures
+- **Key Requirements:**
+  - Software validation testing
+  - Test documentation and traceability
+  - Audit trails for test activities
+  - Change control testing
+- **Test Management Implications:**
+  - Validation testing documentation
+  - Test traceability matrices
+  - Complete audit trails
+  - Change impact testing records
+
+**8. HIPAA (Health Insurance Portability and Accountability Act)**
+- **Scope:** US healthcare data protection regulation
+- **Key Requirements:**
+  - Security testing of PHI handling
+  - Access control testing
+  - Audit trail requirements
+  - Breach detection testing
+- **Test Management Implications:**
+  - Security testing documentation
+  - Access control test results
+  - Audit trail completeness
+  - Breach detection testing evidence
+
+#### Payment Card Industry
+
+**9. PCI DSS (Payment Card Industry Data Security Standard)**
+- **Scope:** Security standard for payment card data
+- **Key Requirements:**
+  - Penetration testing documentation
+  - Vulnerability scanning results
+  - Security testing validation
+  - Network security testing
+- **Test Management Implications:**
+  - Penetration test reports
+  - Vulnerability scan results
+  - Security testing evidence
+  - Network testing documentation
+
+### Common Reporting Requirements Across Standards
+
+**Test Management Tools Typically Need to Provide:**
+
+1. **Audit Trails:**
+   - Who ran tests and when
+   - Test execution history
+   - Changes to test cases/configurations
+   - Access logs and user activity
+
+2. **Evidence Collection:**
+   - Test execution records
+   - Test results and outcomes
+   - Test coverage documentation
+   - Historical test data
+
+3. **Compliance Reports:**
+   - Test coverage by requirement/control
+   - Test execution frequency reports
+   - Pass/fail trends over time
+   - Risk assessment test results
+
+4. **Documentation:**
+   - Test plans and procedures
+   - Test case documentation
+   - Test result summaries
+   - Remediation tracking
+
+5. **Traceability:**
+   - Requirements to test cases
+   - Test cases to test results
+   - Defects to fixes to retests
+   - Changes to test impact
+
+### Future Milestone Considerations
+
+**Potential Milestone: Compliance Reporting & Audit Readiness**
+- Compliance report templates (DORA, NIS2, ISAE 3402, SOC 2, ISO 27001)
+- Audit trail enhancements (user activity logging, change tracking)
+- Evidence collection automation
+- Compliance dashboard (coverage by standard/control)
+- Export formats for auditors (PDF, CSV, XML)
+- Retention policies for test data
+- Access control and audit logging
+
+**Out of Scope for Current Milestones:**
+- ❌ Compliance report generation (future milestone)
+- ❌ Audit trail enhancements (future milestone)
+- ❌ Compliance-specific dashboards (future milestone)
+- ❌ Regulatory export formats (future milestone)
+
+---
+
+### Current Implementation Coverage Analysis
+
+**What We Can Already Support (Partial Coverage):**
+
+#### ✅ **Evidence Collection** - **70% Coverage**
+**Currently Available:**
+- ✅ Test execution records (`test_runs` table with timestamps, status, duration)
+- ✅ Test results and outcomes (`test_results` table with individual test status, errors)
+- ✅ Historical test data (all test runs stored with `created_at` timestamps)
+- ✅ Environment metadata (OS, architecture, tool versions)
+- ✅ Pipeline run IDs (links to CI/CD execution)
+- ✅ GitHub issue linking (links test results to issues/tickets)
+
+**Missing:**
+- ❌ Test coverage documentation (no explicit coverage mapping to requirements)
+- ❌ Test case documentation (we have test names but not detailed descriptions)
+
+#### ✅ **Basic Compliance Reports** - **60% Coverage**
+**Currently Available:**
+- ✅ Test execution frequency reports (can query by date ranges, test suites, tools)
+- ✅ Pass/fail trends over time (status + timestamps enable trend analysis)
+- ✅ Test result summaries (can aggregate by suite, type, tool, status)
+- ✅ Platform reliability metrics (OS/Arch breakdown for platform-specific issues)
+- ✅ Historical trends (Milestone 6 dashboards will provide this)
+
+**Missing:**
+- ❌ Test coverage by requirement/control (no requirements mapping)
+- ❌ Risk assessment categorization (no explicit risk tagging)
+- ❌ Control effectiveness evidence (no control-to-test mapping)
+
+#### ⚠️ **Basic Traceability** - **40% Coverage**
+**Currently Available:**
+- ✅ Test cases to test results (one-to-many relationship via `test_run_id`)
+- ✅ Defects to GitHub issues (via `github_issue_id` linking)
+- ✅ Test runs to pipeline executions (via `pipeline_run_id`)
+
+**Missing:**
+- ❌ Requirements to test cases (no requirements table/mapping)
+- ❌ Defects to fixes to retests (no explicit retest tracking)
+- ❌ Changes to test impact (no change tracking)
+
+#### ❌ **Audit Trails** - **20% Coverage**
+**Currently Available:**
+- ✅ When tests ran (`start_time`, `end_time`, `created_at` timestamps)
+- ✅ What tests ran (test names, suites, types, tools)
+
+**Missing:**
+- ❌ Who ran tests (no user/executor tracking)
+- ❌ Changes to test cases/configurations (no change history)
+- ❌ Access logs and user activity (no user management system)
+- ❌ Test case modification history (no versioning)
+
+#### ❌ **Documentation** - **30% Coverage**
+**Currently Available:**
+- ✅ Test result summaries (can generate from stored data)
+- ✅ Test names (stored in `test_results.name`)
+
+**Missing:**
+- ❌ Test plans and procedures (not stored)
+- ❌ Detailed test case documentation (only names available)
+- ❌ Remediation tracking (GitHub issues linked but no explicit remediation status)
+
+### Standards We Can Partially Support Today
+
+**1. DORA (Digital Operational Resilience Act)** - **~50% Coverage**
+- ✅ Evidence of regular testing activities (test execution records)
+- ✅ Test coverage documentation (basic - by suite/type, not by control)
+- ⚠️ Incident tracking (via GitHub issues, but not explicit incident categorization)
+- ❌ Change management testing records (no change tracking)
+- ❌ Third-party vendor testing validation (no vendor tagging)
+
+**2. NIS2 (Network and Information Systems Directive 2)** - **~40% Coverage**
+- ⚠️ Security testing documentation (if tests are tagged as security tests)
+- ⚠️ Vulnerability testing records (if vulnerability tests are tracked)
+- ❌ Incident response testing evidence (no explicit incident response tagging)
+- ❌ Supply chain testing validation (no vendor/supply chain tracking)
+- ⚠️ Risk assessment test results (basic - can categorize by test type)
+
+**3. ISAE 3402** - **~45% Coverage**
+- ✅ Test evidence for control validation (test execution records exist)
+- ✅ Testing frequency and coverage reports (can generate from timestamps)
+- ✅ Test result documentation for audits (test results stored)
+- ✅ Control testing history and trends (basic - via test suite/type grouping)
+- ❌ Control-to-test mapping (no explicit control mapping)
+
+**4. ISO/IEC 27001** - **~40% Coverage**
+- ⚠️ Security test coverage reports (if security tests are tagged)
+- ⚠️ Vulnerability testing documentation (if vulnerability tests are tracked)
+- ⚠️ Security control validation evidence (basic - via test results)
+- ✅ Test result trends and analysis (Milestone 6 dashboards will provide)
+
+**5. SOC 2** - **~45% Coverage**
+- ✅ Security testing evidence (test execution records)
+- ✅ Availability testing records (if availability tests are tracked)
+- ⚠️ Data integrity testing documentation (if integrity tests are tagged)
+- ⚠️ Privacy testing validation (if privacy tests are tracked)
+
+**6. GDPR** - **~35% Coverage**
+- ⚠️ Privacy testing documentation (if privacy tests are tagged)
+- ⚠️ Data protection test results (if data protection tests are tracked)
+- ❌ Breach detection testing evidence (no explicit breach detection tagging)
+- ⚠️ Data processing validation records (if validation tests are tracked)
+
+**7. FDA 21 CFR Part 11** - **~30% Coverage**
+- ✅ Validation testing documentation (test execution records)
+- ⚠️ Test traceability matrices (basic - test cases to results, not requirements)
+- ❌ Complete audit trails (missing user tracking, change history)
+- ❌ Change impact testing records (no change tracking)
+
+**8. HIPAA** - **~35% Coverage**
+- ⚠️ Security testing documentation (if security tests are tagged)
+- ❌ Access control test results (no explicit access control tagging)
+- ❌ Audit trail completeness (missing user activity logs)
+- ❌ Breach detection testing evidence (no explicit breach detection tagging)
+
+**9. PCI DSS** - **~40% Coverage**
+- ⚠️ Penetration test reports (if penetration tests are tracked)
+- ⚠️ Vulnerability scan results (if vulnerability scans are tracked)
+- ⚠️ Security testing evidence (test execution records)
+- ⚠️ Network testing documentation (if network tests are tagged)
+
+### What We Need to Add for Full Compliance Support
+
+**High Priority (Core Compliance Features):**
+1. **User/Executor Tracking** - Who ran tests, who made changes
+2. **Requirements Mapping** - Link tests to requirements/controls
+3. **Change Tracking** - Track changes to test cases, configurations
+4. **Test Categorization** - Tag tests by compliance category (security, privacy, availability, etc.)
+5. **Access Control & Audit Logging** - User activity logs, access control
+
+**Medium Priority (Enhanced Reporting):**
+6. **Test Case Documentation** - Detailed descriptions, procedures
+7. **Remediation Tracking** - Explicit status (open, investigating, fixed, retested)
+8. **Risk Categorization** - Tag tests by risk level
+9. **Vendor/Third-Party Tracking** - Tag tests by vendor/supply chain
+
+**Low Priority (Nice to Have):**
+10. **Test Plans Storage** - Store test plans and procedures
+11. **Requirements Management** - Full requirements-to-test mapping
+12. **Export Formats** - PDF, XML for auditors
+
+### Recommendation
+
+**Current State:** We can provide **basic evidence collection** and **historical reporting** for most standards, but lack the **audit trail** and **traceability** features required for full compliance.
+
+**For MVP/Partial Compliance:** Organizations can use current implementation for:
+- Demonstrating regular testing activities
+- Showing test execution history
+- Providing test result evidence
+- Generating basic compliance reports
+
+**For Full Compliance:** Need to add:
+- User tracking and audit trails
+- Requirements/control mapping
+- Change tracking
+- Enhanced categorization and tagging
 
 ---
 

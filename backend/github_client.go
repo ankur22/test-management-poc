@@ -100,6 +100,67 @@ func (c *GitHubClient) GetIssue(ctx context.Context, owner, repo string, issueNu
 	return &issue, nil
 }
 
+// SearchUserByEmail searches GitHub for a user by email address
+// Returns the GitHub username if found, empty string if not found
+func (c *GitHubClient) SearchUserByEmail(ctx context.Context, email string) (string, error) {
+	if c.token == "" {
+		return "", nil // No token, skip API call
+	}
+
+	// GitHub Search API endpoint
+	url := fmt.Sprintf("%s/search/users?q=%s", c.baseURL, email)
+
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return "", fmt.Errorf("failed to create request: %w", err)
+	}
+
+	req.Header.Set("Accept", "application/vnd.github.v3+json")
+	req.Header.Set("Authorization", "token "+c.token)
+
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("failed to make request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// Handle rate limiting
+	if resp.StatusCode == http.StatusForbidden {
+		if resp.Header.Get("X-RateLimit-Remaining") == "0" {
+			return "", fmt.Errorf("GitHub API rate limit exceeded")
+		}
+		return "", fmt.Errorf("GitHub API forbidden")
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("GitHub API error: %d", resp.StatusCode)
+	}
+
+	// Parse response
+	var result struct {
+		Items []struct {
+			Login string `json:"login"`
+		} `json:"items"`
+		TotalCount int `json:"total_count"`
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("failed to read response: %w", err)
+	}
+
+	if err := json.Unmarshal(body, &result); err != nil {
+		return "", fmt.Errorf("failed to parse response: %w", err)
+	}
+
+	// Return first result if available
+	if result.TotalCount > 0 && len(result.Items) > 0 {
+		return result.Items[0].Login, nil
+	}
+
+	return "", nil // No user found
+}
+
 // ParseRepository parses "owner/repo" format and returns owner and repo
 func ParseRepository(repoString string) (owner, repo string, err error) {
 	parts := strings.Split(repoString, "/")

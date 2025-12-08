@@ -305,6 +305,52 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "test_authors"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": true,
+                    "title": "View GitHub Profile",
+                    "url": "https://github.com/${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "first_seen"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_modified"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
           }
         ]
       },
@@ -342,11 +388,11 @@
           },
           "editorMode": "code",
           "format": "table",
-          "queryText": "SELECT\ntr.id,\ntr.project,\ntr.test_type,\ntr.tool,\ntr.status,\ndatetime(tr.created_at) as created_at,\ntr.duration_ms,\ntr.github_issue_id,\ntr.pipeline_run_id,\ntr.os,\ntr.os_version,\ntr.chrome_version,\ntr.github_actions_version,\ntr.github_repository,\ntr.git_branch,\ngi.title as issue_title,\ngi.state as issue_state\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nWHERE ('*' = '*' OR tr.test_suite = '*')\n  AND ('*' = '*' OR tr.tool = '*')\n  AND ('*' = '*' OR tr.test_type = '*')\n  AND ('*' = '*' OR tr.os = '*')\n  AND ('*' = '*' OR tr.chrome_version = '*')\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC",
+          "queryText": "SELECT\ntr.id,\ntr.project,\ntr.test_type,\ntr.tool,\ntr.status,\ndatetime(tr.created_at) as created_at,\ntr.duration_ms,\ntr.github_issue_id,\ntr.pipeline_run_id,\ntr.os,\ntr.os_version,\ntr.chrome_version,\ntr.github_actions_version,\ntr.github_repository,\ntr.git_branch,\ngi.title as issue_title,\ngi.state as issue_state,\nGROUP_CONCAT(DISTINCT COALESCE(NULLIF(ta.github_handle, ''), ta.author_name)) as test_authors,\n\ndatetime(substr(MIN(tfh.first_seen_at), 1, 19)) as first_seen,\ndatetime(substr(MAX(tfh.last_modified_at), 1, 19)) as last_modified\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nLEFT JOIN test_results t ON t.test_run_id = tr.id\nLEFT JOIN test_authors ta ON ta.test_name = t.name AND ta.test_suite = tr.test_suite\nLEFT JOIN test_file_history tfh ON tfh.file_path = REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', '') OR tfh.file_path = ('mock-project/' || REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', ''))\nWHERE ('*' = '*' OR tr.test_suite = '*')\n  AND ('*' = '*' OR tr.tool = '*')\n  AND ('*' = '*' OR tr.test_type = '*')\n  AND ('*' = '*' OR tr.os = '*')\n  AND ('*' = '*' OR tr.chrome_version = '*')\n  AND tr.created_at >= datetime('now', '-30 days')\nGROUP BY tr.id\nORDER BY tr.created_at DESC",
           "queryType": "table",
           "rawQuery": true,
-          "rawQueryText": "SELECT\ntr.id,\ntr.project,\ntr.test_type,\ntr.tool,\ntr.status,\ndatetime(tr.created_at) as created_at,\ntr.duration_ms,\ntr.github_issue_id,\ntr.pipeline_run_id,\ntr.os,\ntr.os_version,\ntr.chrome_version,\ntr.github_actions_version,\ntr.github_repository,\ntr.git_branch,\ngi.title as issue_title,\ngi.state as issue_state\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nWHERE ('$test_suite' = '*' OR tr.test_suite = '$test_suite')\n  AND ('$tool' = '*' OR tr.tool = '$tool')\n  AND ('$test_type' = '*' OR tr.test_type = '$test_type')\n  AND ('$os' = '*' OR tr.os = '$os')\n  AND ('$chrome_version' = '*' OR tr.chrome_version = '$chrome_version')\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC",
-          "rawSql": "SELECT \n  tr.id,\n  tr.project,\n  tr.test_type,\n  tr.tool,\n  tr.status,\n  datetime(tr.created_at) as created_at,\n  tr.duration_ms,\n  tr.github_issue_id,\n  tr.pipeline_run_id,\n  tr.os,\n  tr.os_version,\n  tr.arch,\n  tr.chrome_version,\n  tr.github_actions_version,\n  COALESCE(gi.repository, tr.github_repository, 'ankur22/test-management-poc') as github_repository,\n  tr.git_branch,\n  gi.title as issue_title,\n  gi.state as issue_state\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nWHERE tr.test_suite = '$test_suite'\n  AND (CASE WHEN '$tool' = '$__all' THEN 1 ELSE CASE WHEN tr.tool = '$tool' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$test_type' = '$__all' THEN 1 ELSE CASE WHEN tr.test_type = '$test_type' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$os' = '$__all' THEN 1 ELSE CASE WHEN tr.os = '$os' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$chrome_version' = '$__all' THEN 1 ELSE CASE WHEN tr.chrome_version = '$chrome_version' THEN 1 ELSE 0 END END = 1)\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC",
+          "rawQueryText": "SELECT\ntr.id,\ntr.project,\ntr.test_type,\ntr.tool,\ntr.status,\ndatetime(tr.created_at) as created_at,\ntr.duration_ms,\ntr.github_issue_id,\ntr.pipeline_run_id,\ntr.os,\ntr.os_version,\ntr.chrome_version,\ntr.github_actions_version,\ntr.github_repository,\ntr.git_branch,\ngi.title as issue_title,\ngi.state as issue_state,\nGROUP_CONCAT(DISTINCT COALESCE(NULLIF(ta.github_handle, ''), ta.author_name)) as test_authors,\n\ndatetime(substr(MIN(tfh.first_seen_at), 1, 19)) as first_seen,\ndatetime(substr(MAX(tfh.last_modified_at), 1, 19)) as last_modified\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nLEFT JOIN test_results t ON t.test_run_id = tr.id\nLEFT JOIN test_authors ta ON ta.test_name = t.name AND ta.test_suite = tr.test_suite\nLEFT JOIN test_file_history tfh ON tfh.file_path = REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', '') OR tfh.file_path = ('mock-project/' || REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', ''))\nWHERE ('$test_suite' = '*' OR tr.test_suite = '$test_suite')\n  AND ('$tool' = '*' OR tr.tool = '$tool')\n  AND ('$test_type' = '*' OR tr.test_type = '$test_type')\n  AND ('$os' = '*' OR tr.os = '$os')\n  AND ('$chrome_version' = '*' OR tr.chrome_version = '$chrome_version')\n  AND tr.created_at >= datetime('now', '-30 days')\nGROUP BY tr.id\nORDER BY tr.created_at DESC",
+          "rawSql": "SELECT \n  tr.id,\n  tr.project,\n  tr.test_type,\n  tr.tool,\n  tr.status,\n  datetime(tr.created_at) as created_at,\n  tr.duration_ms,\n  tr.github_issue_id,\n  tr.pipeline_run_id,\n  tr.os,\n  tr.os_version,\n  tr.arch,\n  tr.chrome_version,\n  tr.github_actions_version,\n  COALESCE(gi.repository, tr.github_repository, 'ankur22/test-management-poc') as github_repository,\n  tr.git_branch,\n  gi.title as issue_title,\n  gi.state as issue_state,\n  GROUP_CONCAT(DISTINCT COALESCE(NULLIF(ta.github_handle, ''), ta.author_name)) as test_authors,\n  \n  datetime(substr(MIN(tfh.first_seen_at), 1, 19)) as first_seen,\n  datetime(substr(MAX(tfh.last_modified_at), 1, 19)) as last_modified\nFROM test_runs tr\nLEFT JOIN github_issues gi ON tr.github_issue_id = gi.id\nLEFT JOIN test_results t ON t.test_run_id = tr.id\nLEFT JOIN test_authors ta ON ta.test_name = t.name AND ta.test_suite = tr.test_suite\nLEFT JOIN test_file_history tfh ON tfh.file_path = REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', '') OR tfh.file_path = ('mock-project/' || REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', ''))\nWHERE tr.test_suite = '$test_suite'\n  AND (CASE WHEN '$tool' = '$__all' THEN 1 ELSE CASE WHEN tr.tool = '$tool' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$test_type' = '$__all' THEN 1 ELSE CASE WHEN tr.test_type = '$test_type' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$os' = '$__all' THEN 1 ELSE CASE WHEN tr.os = '$os' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$chrome_version' = '$__all' THEN 1 ELSE CASE WHEN tr.chrome_version = '$chrome_version' THEN 1 ELSE 0 END END = 1)\n  AND tr.created_at >= datetime('now', '-30 days')\nGROUP BY tr.id\nORDER BY tr.created_at DESC",
           "refId": "A",
           "timeColumns": [
             "time",
@@ -556,6 +602,52 @@
                 "value": 200
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "test_authors"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": true,
+                    "title": "View GitHub Profile",
+                    "url": "https://github.com/${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "first_seen"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_modified"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
           }
         ]
       },
@@ -593,11 +685,11 @@
           },
           "editorMode": "code",
           "format": "table",
-          "queryText": "SELECT\ntr.id as test_run_id,\ntr.created_at,\ntr.status as run_status,\nt.name,\nt.status,\nt.duration_ms,\nt.error,\ntr.os,\ntr.os_version,\ntr.arch,\ntr.chrome_version,\ntr.github_actions_version,\ntr.git_branch\nFROM test_results t\nJOIN test_runs tr ON t.test_run_id = tr.id\nWHERE ('*' = '*' OR test_suite = '*')\n  AND ('*' = '*' OR tool = '*')\n  AND ('*' = '*' OR test_type = '*')\n  AND ('*' = '*' OR os = '*')\n  AND ('*' = '*' OR chrome_version = '*')\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC, t.name ASC",
+          "queryText": "SELECT\ntr.id as test_run_id,\ntr.created_at,\ntr.status as run_status,\nt.name,\nt.status,\nt.duration_ms,\nt.error,\ntr.os,\ntr.os_version,\ntr.arch,\ntr.chrome_version,\ntr.github_actions_version,\ntr.git_branch,\nGROUP_CONCAT(DISTINCT COALESCE(NULLIF(ta.github_handle, ''), ta.author_name)) as test_authors,\n\ndatetime(substr(tfh.first_seen_at, 1, 19)) as first_seen,\ndatetime(substr(tfh.last_modified_at, 1, 19)) as last_modified\nFROM test_results t\nJOIN test_runs tr ON t.test_run_id = tr.id\nLEFT JOIN test_authors ta ON ta.test_name = t.name AND ta.test_suite = tr.test_suite\nLEFT JOIN test_file_history tfh ON tfh.file_path = REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', '') OR tfh.file_path = ('mock-project/' || REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', ''))\nWHERE ('*' = '*' OR tr.test_suite = '*')\n  AND ('*' = '*' OR tr.tool = '*')\n  AND ('*' = '*' OR tr.test_type = '*')\n  AND ('*' = '*' OR tr.os = '*')\n  AND ('*' = '*' OR tr.chrome_version = '*')\n  AND tr.created_at >= datetime('now', '-30 days')\nGROUP BY t.id\nORDER BY tr.created_at DESC, t.name ASC",
           "queryType": "table",
           "rawQuery": true,
-          "rawQueryText": "SELECT\ntr.id as test_run_id,\ntr.created_at,\ntr.status as run_status,\nt.name,\nt.status,\nt.duration_ms,\nt.error,\ntr.os,\ntr.os_version,\ntr.arch,\ntr.chrome_version,\ntr.github_actions_version,\ntr.git_branch\nFROM test_results t\nJOIN test_runs tr ON t.test_run_id = tr.id\nWHERE ('$test_suite' = '*' OR test_suite = '$test_suite')\n  AND ('$tool' = '*' OR tool = '$tool')\n  AND ('$test_type' = '*' OR test_type = '$test_type')\n  AND ('$os' = '*' OR os = '$os')\n  AND ('$chrome_version' = '*' OR chrome_version = '$chrome_version')\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC, t.name ASC",
-          "rawSql": "SELECT \n  tr.id as test_run_id,\n  tr.status as run_status,\n  t.name,\n  t.status,\n  t.duration_ms,\n  t.error,\n  tr.os,\n  tr.os_version,\n  tr.arch,\n  tr.chrome_version,\n  tr.github_actions_version,\n  tr.git_branch\nFROM test_results t\nJOIN test_runs tr ON t.test_run_id = tr.id\nWHERE tr.test_suite = '$test_suite'\n  AND (CASE WHEN '$tool' = '$__all' THEN 1 ELSE CASE WHEN tr.tool = '$tool' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$test_type' = '$__all' THEN 1 ELSE CASE WHEN tr.test_type = '$test_type' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$os' = '$__all' THEN 1 ELSE CASE WHEN tr.os = '$os' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$chrome_version' = '$__all' THEN 1 ELSE CASE WHEN tr.chrome_version = '$chrome_version' THEN 1 ELSE 0 END END = 1)\n  AND tr.created_at >= datetime('now', '-30 days')\nORDER BY tr.created_at DESC, t.name ASC",
+          "rawQueryText": "SELECT\ntr.id as test_run_id,\ntr.created_at,\ntr.status as run_status,\nt.name,\nt.status,\nt.duration_ms,\nt.error,\ntr.os,\ntr.os_version,\ntr.arch,\ntr.chrome_version,\ntr.github_actions_version,\ntr.git_branch,\nGROUP_CONCAT(DISTINCT COALESCE(NULLIF(ta.github_handle, ''), ta.author_name)) as test_authors,\n\ndatetime(substr(tfh.first_seen_at, 1, 19)) as first_seen,\ndatetime(substr(tfh.last_modified_at, 1, 19)) as last_modified\nFROM test_results t\nJOIN test_runs tr ON t.test_run_id = tr.id\nLEFT JOIN test_authors ta ON ta.test_name = t.name AND ta.test_suite = tr.test_suite\nLEFT JOIN test_file_history tfh ON tfh.file_path = REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', '') OR tfh.file_path = ('mock-project/' || REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', ''))\nWHERE ('$test_suite' = '*' OR tr.test_suite = '$test_suite')\n  AND ('$tool' = '*' OR tr.tool = '$tool')\n  AND ('$test_type' = '*' OR tr.test_type = '$test_type')\n  AND ('$os' = '*' OR tr.os = '$os')\n  AND ('$chrome_version' = '*' OR tr.chrome_version = '$chrome_version')\n  AND tr.created_at >= datetime('now', '-30 days')\nGROUP BY t.id\nORDER BY tr.created_at DESC, t.name ASC",
+          "rawSql": "SELECT \n  tr.id as test_run_id,\n  tr.status as run_status,\n  t.name,\n  t.status,\n  t.duration_ms,\n  t.error,\n  tr.os,\n  tr.os_version,\n  tr.arch,\n  tr.chrome_version,\n  tr.github_actions_version,\n  tr.git_branch,\n  GROUP_CONCAT(DISTINCT COALESCE(NULLIF(ta.github_handle, ''), ta.author_name)) as test_authors,\n  \n  datetime(substr(tfh.first_seen_at, 1, 19)) as first_seen,\n  datetime(substr(tfh.last_modified_at, 1, 19)) as last_modified\nFROM test_results t\nJOIN test_runs tr ON t.test_run_id = tr.id\nLEFT JOIN test_authors ta ON ta.test_name = t.name AND ta.test_suite = tr.test_suite\nLEFT JOIN test_file_history tfh ON tfh.file_path = REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', '') OR tfh.file_path = ('mock-project/' || REPLACE(REPLACE(REPLACE(REPLACE(t.file_path, 'src/github.com/ankur22/test-management-poc/', ''), 'test-management-poc/', ''), 'src/github.com/', ''), 'github.com/', ''))\nWHERE tr.test_suite = '$test_suite'\n  AND (CASE WHEN '$tool' = '$__all' THEN 1 ELSE CASE WHEN tr.tool = '$tool' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$test_type' = '$__all' THEN 1 ELSE CASE WHEN tr.test_type = '$test_type' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$os' = '$__all' THEN 1 ELSE CASE WHEN tr.os = '$os' THEN 1 ELSE 0 END END = 1)\n  AND (CASE WHEN '$chrome_version' = '$__all' THEN 1 ELSE CASE WHEN tr.chrome_version = '$chrome_version' THEN 1 ELSE 0 END END = 1)\n  AND tr.created_at >= datetime('now', '-30 days')\nGROUP BY t.id\nORDER BY tr.created_at DESC, t.name ASC",
           "refId": "A",
           "timeColumns": [
             "time",

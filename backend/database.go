@@ -65,6 +65,7 @@ func (db *DB) initSchema() error {
 		status TEXT NOT NULL,
 		duration_ms INTEGER,
 		error TEXT,
+		file_path TEXT,
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
 
@@ -79,11 +80,40 @@ func (db *DB) initSchema() error {
 		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
 
+	CREATE TABLE IF NOT EXISTS test_authors (
+		id TEXT PRIMARY KEY,
+		test_name TEXT NOT NULL,
+		test_suite TEXT NOT NULL,
+		file_path TEXT,
+		author_name TEXT NOT NULL,
+		author_email TEXT NOT NULL,
+		github_handle TEXT,
+		github_url TEXT,
+		first_seen_at TIMESTAMP,
+		last_modified_at TIMESTAMP,
+		commit_count INTEGER DEFAULT 0,
+		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+		UNIQUE(test_name, test_suite, author_email)
+	);
+
+	CREATE TABLE IF NOT EXISTS test_file_history (
+		file_path TEXT PRIMARY KEY,
+		first_seen_at TIMESTAMP,
+		last_modified_at TIMESTAMP,
+		commit_count INTEGER DEFAULT 0,
+		last_commit_sha TEXT,
+		updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	);
+
 	CREATE INDEX IF NOT EXISTS idx_test_runs_project ON test_runs(project);
 	CREATE INDEX IF NOT EXISTS idx_test_runs_github_issue ON test_runs(github_issue_id);
 	CREATE INDEX IF NOT EXISTS idx_test_runs_created_at ON test_runs(created_at);
 	CREATE INDEX IF NOT EXISTS idx_test_results_test_run_id ON test_results(test_run_id);
+	CREATE INDEX IF NOT EXISTS idx_test_results_file_path ON test_results(file_path);
 	CREATE INDEX IF NOT EXISTS idx_github_issues_repository ON github_issues(repository);
+	CREATE INDEX IF NOT EXISTS idx_test_authors_test_name ON test_authors(test_name, test_suite);
+	CREATE INDEX IF NOT EXISTS idx_test_authors_github_handle ON test_authors(github_handle);
+	CREATE INDEX IF NOT EXISTS idx_test_file_history_file_path ON test_file_history(file_path);
 	`
 
 	if _, err := db.conn.Exec(schema); err != nil {
@@ -93,6 +123,16 @@ func (db *DB) initSchema() error {
 	// Migrate existing databases to add environment columns
 	if err := db.migrateEnvironmentColumns(); err != nil {
 		return fmt.Errorf("failed to migrate environment columns: %w", err)
+	}
+
+	// Migrate existing databases to add file_path column
+	if err := db.migrateFilePathColumn(); err != nil {
+		return fmt.Errorf("failed to migrate file_path column: %w", err)
+	}
+
+	// Migrate existing databases to add author and history tables
+	if err := db.migrateAuthorHistoryTables(); err != nil {
+		return fmt.Errorf("failed to migrate author/history tables: %w", err)
 	}
 
 	log.Println("Database schema initialized")
@@ -200,6 +240,255 @@ func (db *DB) migrateEnvironmentColumns() error {
 	return nil
 }
 
+// migrateFilePathColumn adds file_path column to test_results table if it doesn't exist
+func (db *DB) migrateFilePathColumn() error {
+	// Check if column exists
+	var exists int
+	checkQuery := "SELECT COUNT(*) FROM pragma_table_info('test_results') WHERE name = 'file_path'"
+	if err := db.conn.QueryRow(checkQuery).Scan(&exists); err == nil && exists == 0 {
+		// Column doesn't exist, add it
+		alterQuery := "ALTER TABLE test_results ADD COLUMN file_path TEXT"
+		if _, err := db.conn.Exec(alterQuery); err != nil {
+			// Ignore "duplicate column" errors (column might have been added concurrently)
+			if !strings.Contains(err.Error(), "duplicate column") {
+				log.Printf("Warning: Failed to add file_path column: %v", err)
+			}
+		} else {
+			// Create index after adding column
+			if _, err := db.conn.Exec("CREATE INDEX IF NOT EXISTS idx_test_results_file_path ON test_results(file_path)"); err != nil {
+				log.Printf("Warning: Failed to create file_path index: %v", err)
+			}
+		}
+	}
+
+	return nil
+}
+
+// migrateAuthorHistoryTables creates author and history tables if they don't exist
+func (db *DB) migrateAuthorHistoryTables() error {
+	// Check if test_authors table exists
+	var authorsExists int
+	checkAuthorsQuery := "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='test_authors'"
+	if err := db.conn.QueryRow(checkAuthorsQuery).Scan(&authorsExists); err == nil && authorsExists == 0 {
+		// Create test_authors table
+		createAuthorsTable := `
+		CREATE TABLE IF NOT EXISTS test_authors (
+			id TEXT PRIMARY KEY,
+			test_name TEXT NOT NULL,
+			test_suite TEXT NOT NULL,
+			file_path TEXT,
+			author_name TEXT NOT NULL,
+			author_email TEXT NOT NULL,
+			github_handle TEXT,
+			github_url TEXT,
+			first_seen_at TIMESTAMP,
+			last_modified_at TIMESTAMP,
+			commit_count INTEGER DEFAULT 0,
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			UNIQUE(test_name, test_suite, author_email)
+		);
+		CREATE INDEX IF NOT EXISTS idx_test_authors_test_name ON test_authors(test_name, test_suite);
+		CREATE INDEX IF NOT EXISTS idx_test_authors_github_handle ON test_authors(github_handle);
+		`
+		if _, err := db.conn.Exec(createAuthorsTable); err != nil {
+			log.Printf("Warning: Failed to create test_authors table: %v", err)
+		}
+	}
+
+	// Check if test_file_history table exists
+	var historyExists int
+	checkHistoryQuery := "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='test_file_history'"
+	if err := db.conn.QueryRow(checkHistoryQuery).Scan(&historyExists); err == nil && historyExists == 0 {
+		// Create test_file_history table
+		createHistoryTable := `
+		CREATE TABLE IF NOT EXISTS test_file_history (
+			file_path TEXT PRIMARY KEY,
+			first_seen_at TIMESTAMP,
+			last_modified_at TIMESTAMP,
+			commit_count INTEGER DEFAULT 0,
+			last_commit_sha TEXT,
+			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+		);
+		CREATE INDEX IF NOT EXISTS idx_test_file_history_file_path ON test_file_history(file_path);
+		`
+		if _, err := db.conn.Exec(createHistoryTable); err != nil {
+			log.Printf("Warning: Failed to create test_file_history table: %v", err)
+		}
+	}
+
+	return nil
+}
+
+// SaveTestAuthors saves or updates test author information
+func (db *DB) SaveTestAuthors(testName, testSuite, filePath string, authors []Author, history *FileHistory) error {
+	if len(authors) == 0 {
+		return nil // Nothing to save
+	}
+
+	tx, err := db.conn.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	// Use history timestamps if available, otherwise use current time
+	var firstSeenAt, lastModifiedAt time.Time
+	var commitCount int
+	if history != nil {
+		firstSeenAt = history.FirstSeen
+		lastModifiedAt = history.LastModified
+		commitCount = history.CommitCount
+	}
+
+	// Save each author
+	for i, author := range authors {
+		authorID := fmt.Sprintf("%s-%s-%s-%d", testName, testSuite, author.Email, i)
+
+		// Generate GitHub URL if not already set
+		githubURL := author.GitHubURL
+		if githubURL == "" {
+			// If we have a GitHub handle, generate URL from handle
+			if author.GitHubHandle != "" {
+				githubURL = fmt.Sprintf("https://github.com/%s", author.GitHubHandle)
+			} else if author.Name != "" {
+				// Fallback: try to generate URL from author name (assuming it's a GitHub username)
+				// This is a best-effort approach - may not always be correct
+				githubURL = fmt.Sprintf("https://github.com/%s", author.Name)
+			}
+		}
+
+		_, err = tx.Exec(`
+			INSERT OR REPLACE INTO test_authors (
+				id, test_name, test_suite, file_path, author_name, author_email,
+				github_handle, github_url, first_seen_at, last_modified_at, commit_count
+			)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`, authorID, testName, testSuite, filePath, author.Name, author.Email,
+			author.GitHubHandle, githubURL, firstSeenAt, lastModifiedAt, commitCount)
+		if err != nil {
+			return fmt.Errorf("failed to save test author: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	return nil
+}
+
+// GetTestAuthors retrieves authors for a specific test
+func (db *DB) GetTestAuthors(testName, testSuite string) ([]Author, error) {
+	rows, err := db.conn.Query(`
+		SELECT author_name, author_email, github_handle, github_url
+		FROM test_authors
+		WHERE test_name = ? AND test_suite = ?
+		ORDER BY created_at ASC
+	`, testName, testSuite)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query test authors: %w", err)
+	}
+	defer rows.Close()
+
+	var authors []Author
+	for rows.Next() {
+		var author Author
+		var githubHandle, githubURL sql.NullString
+		if err := rows.Scan(&author.Name, &author.Email, &githubHandle, &githubURL); err != nil {
+			return nil, fmt.Errorf("failed to scan author: %w", err)
+		}
+		if githubHandle.Valid {
+			author.GitHubHandle = githubHandle.String
+		}
+		if githubURL.Valid {
+			author.GitHubURL = githubURL.String
+		}
+		authors = append(authors, author)
+	}
+
+	return authors, nil
+}
+
+// SaveTestFileHistory saves or updates file history information
+func (db *DB) SaveTestFileHistory(history *FileHistory) error {
+	if history == nil {
+		return nil
+	}
+
+	_, err := db.conn.Exec(`
+		INSERT OR REPLACE INTO test_file_history (
+			file_path, first_seen_at, last_modified_at, commit_count, last_commit_sha, updated_at
+		)
+		VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+	`, history.FilePath, history.FirstSeen, history.LastModified, history.CommitCount, history.LastCommitSHA)
+	if err != nil {
+		return fmt.Errorf("failed to save file history: %w", err)
+	}
+
+	return nil
+}
+
+// GetTestFileHistory retrieves file history for a specific file path
+func (db *DB) GetTestFileHistory(filePath string) (*FileHistory, error) {
+	var history FileHistory
+	var firstSeenAt, lastModifiedAt sql.NullTime
+	var lastCommitSHA sql.NullString
+
+	err := db.conn.QueryRow(`
+		SELECT file_path, first_seen_at, last_modified_at, commit_count, last_commit_sha
+		FROM test_file_history
+		WHERE file_path = ?
+	`, filePath).Scan(
+		&history.FilePath,
+		&firstSeenAt,
+		&lastModifiedAt,
+		&history.CommitCount,
+		&lastCommitSHA,
+	)
+	if err == sql.ErrNoRows {
+		return nil, nil // File history not found
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to query file history: %w", err)
+	}
+
+	if firstSeenAt.Valid {
+		history.FirstSeen = firstSeenAt.Time
+	}
+	if lastModifiedAt.Valid {
+		history.LastModified = lastModifiedAt.Time
+	}
+	if lastCommitSHA.Valid {
+		history.LastCommitSHA = lastCommitSHA.String
+	}
+
+	return &history, nil
+}
+
+// GetTestFilePath retrieves the file path for a specific test
+func (db *DB) GetTestFilePath(testName, testSuite string) (string, error) {
+	var filePath sql.NullString
+
+	err := db.conn.QueryRow(`
+		SELECT DISTINCT t.file_path
+		FROM test_results t
+		JOIN test_runs tr ON t.test_run_id = tr.id
+		WHERE t.name = ? AND tr.test_suite = ?
+		LIMIT 1
+	`, testName, testSuite).Scan(&filePath)
+	if err == sql.ErrNoRows {
+		return "", nil // Test not found
+	}
+	if err != nil {
+		return "", fmt.Errorf("failed to query test file path: %w", err)
+	}
+
+	if filePath.Valid {
+		return filePath.String, nil
+	}
+	return "", nil
+}
+
 func (db *DB) SaveTestRun(run *NormalizedTestRun) error {
 	tx, err := db.conn.Begin()
 	if err != nil {
@@ -234,9 +523,9 @@ func (db *DB) SaveTestRun(run *NormalizedTestRun) error {
 	for i, test := range run.Tests {
 		testID := fmt.Sprintf("%s-test-%d", run.ID, i)
 		_, err = tx.Exec(`
-			INSERT INTO test_results (id, test_run_id, name, status, duration_ms, error)
-			VALUES (?, ?, ?, ?, ?, ?)
-		`, testID, run.ID, test.Name, test.Status, test.Duration, test.Error)
+			INSERT INTO test_results (id, test_run_id, name, status, duration_ms, error, file_path)
+			VALUES (?, ?, ?, ?, ?, ?, ?)
+		`, testID, run.ID, test.Name, test.Status, test.Duration, test.Error, test.FilePath)
 		if err != nil {
 			return fmt.Errorf("failed to insert test result: %w", err)
 		}
