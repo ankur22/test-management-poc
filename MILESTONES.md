@@ -955,7 +955,7 @@ WHERE tr.created_at >= datetime('now', '-30 days')
 ---
 
 ## Milestone 5: Test Author Tracking & Git History Integration 🎯
-**Status:** 📋 Planned  
+**Status:** ✅ Completed  
 **Goal:** Track test authors (GitHub handles) and git history for each test to enable author attribution and historical analysis
 
 ### Why This Milestone?
@@ -1292,7 +1292,7 @@ GROUP BY tr.id, t.id
 ---
 
 ## Milestone 6: Advanced Reporting & Analytics Dashboards 🎯
-**Status:** 📋 Planned  
+**Status:** 🚧 In Progress  
 **Goal:** Create comprehensive dashboards for test result analysis, trends, and health monitoring
 
 ### Why This Milestone?
