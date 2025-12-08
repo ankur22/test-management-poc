@@ -15,10 +15,11 @@
       }
     ]
   },
+  "description": "Card-based overview of all test suites showing health status, pass rates, and test breakdowns. Click on a test suite name to view detailed test runs.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": null,
+  "id": 4,
   "links": [
     {
       "asDropdown": false,
@@ -98,7 +99,7 @@
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               }
             ]
           },
@@ -118,6 +119,7 @@
         "graphMode": "area",
         "justifyMode": "auto",
         "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -125,7 +127,9 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
       "pluginVersion": "12.3.0",
       "targets": [
@@ -165,7 +169,7 @@
             "steps": [
               {
                 "color": "red",
-                "value": null
+                "value": 0
               },
               {
                 "color": "yellow",
@@ -193,6 +197,7 @@
         "graphMode": "area",
         "justifyMode": "auto",
         "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -200,7 +205,9 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
       "pluginVersion": "12.3.0",
       "targets": [
@@ -238,7 +245,7 @@
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               }
             ]
           },
@@ -258,6 +265,7 @@
         "graphMode": "area",
         "justifyMode": "auto",
         "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -265,7 +273,9 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
       "pluginVersion": "12.3.0",
       "targets": [
@@ -303,7 +313,7 @@
             "steps": [
               {
                 "color": "red",
-                "value": null
+                "value": 0
               }
             ]
           },
@@ -323,6 +333,7 @@
         "graphMode": "area",
         "justifyMode": "auto",
         "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -330,7 +341,9 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
       "pluginVersion": "12.3.0",
       "targets": [
@@ -378,7 +391,7 @@
             "steps": [
               {
                 "color": "green",
-                "value": null
+                "value": 0
               }
             ]
           }
@@ -421,6 +434,11 @@
                 "value": [
                   {
                     "options": {
+                      "broken": {
+                        "color": "orange",
+                        "index": 2,
+                        "text": "! Broken"
+                      },
                       "failed": {
                         "color": "red",
                         "index": 1,
@@ -430,11 +448,6 @@
                         "color": "green",
                         "index": 0,
                         "text": "✓ Passed"
-                      },
-                      "broken": {
-                        "color": "orange",
-                        "index": 2,
-                        "text": "! Broken"
                       },
                       "skipped": {
                         "color": "purple",
@@ -467,11 +480,11 @@
               {
                 "id": "thresholds",
                 "value": {
-                  "mode": "percentage",
+                  "mode": "absolute",
                   "steps": [
                     {
                       "color": "red",
-                      "value": null
+                      "value": 0
                     },
                     {
                       "color": "yellow",
@@ -537,10 +550,6 @@
               {
                 "id": "custom.width",
                 "value": 80
-              },
-              {
-                "id": "custom.displayMode",
-                "value": "gradient-gauge"
               },
               {
                 "id": "color",
@@ -662,7 +671,7 @@
           },
           "editorMode": "code",
           "format": "table",
-          "queryText": "SELECT \n  tr.test_suite,\n  COUNT(*) as total_runs,\n  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,\n  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,\n  SUM(CASE WHEN tr.status = 'broken' THEN 1 ELSE 0 END) as broken,\n  SUM(CASE WHEN tr.status = 'skipped' THEN 1 ELSE 0 END) as skipped,\n  COUNT(*) as total,\n  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\n  datetime(MAX(tr.created_at)) as last_run,\n  MAX(tr.status) as status,\n  ROUND(AVG(tr.duration_ms), 0) as avg_duration\nFROM test_runs tr\nWHERE tr.created_at >= datetime('now', '-30 days')\nGROUP BY tr.test_suite\nORDER BY last_run DESC",
+          "queryText": "SELECT \n  tr.test_suite,\n  COUNT(*) as total_runs,\n  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,\n  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,\n  SUM(CASE WHEN tr.status = 'broken' THEN 1 ELSE 0 END) as broken,\n  SUM(CASE WHEN tr.status = 'skipped' THEN 1 ELSE 0 END) as skipped,\n  COUNT(*) as total,\n  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\n  datetime(MAX(tr.created_at)) as last_run,\n  MAX(tr.status) as status,\n  ROUND(AVG(tr.duration_ms), 0) as avg_duration\nFROM test_runs tr\nWHERE tr.created_at >= datetime('now', '-30 days')\n  AND ('*' = '*' OR tr.tool = '*')\n  AND ('*' = '*' OR tr.test_type = '*')\n  AND ('*' = '*' OR tr.test_suite = '*')\nGROUP BY tr.test_suite\nORDER BY last_run DESC",
           "queryType": "table",
           "rawQuery": true,
           "rawQueryText": "SELECT \n  tr.test_suite,\n  COUNT(*) as total_runs,\n  SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) as passed,\n  SUM(CASE WHEN tr.status = 'failed' THEN 1 ELSE 0 END) as failed,\n  SUM(CASE WHEN tr.status = 'broken' THEN 1 ELSE 0 END) as broken,\n  SUM(CASE WHEN tr.status = 'skipped' THEN 1 ELSE 0 END) as skipped,\n  COUNT(*) as total,\n  ROUND(100.0 * SUM(CASE WHEN tr.status = 'passed' THEN 1 ELSE 0 END) / COUNT(*), 2) as pass_rate,\n  datetime(MAX(tr.created_at)) as last_run,\n  MAX(tr.status) as status,\n  ROUND(AVG(tr.duration_ms), 0) as avg_duration\nFROM test_runs tr\nWHERE tr.created_at >= datetime('now', '-30 days')\n  AND ('$tool' = '*' OR tr.tool = '$tool')\n  AND ('$test_type' = '*' OR tr.test_type = '$test_type')\n  AND ('$test_suite' = '*' OR tr.test_suite = '$test_suite')\nGROUP BY tr.test_suite\nORDER BY last_run DESC",
@@ -757,7 +766,5 @@
   "timezone": "browser",
   "title": "Test Suite Health Overview",
   "uid": "test-suite-health-overview",
-  "version": 1,
-  "description": "Card-based overview of all test suites showing health status, pass rates, and test breakdowns. Click on a test suite name to view detailed test runs."
+  "version": 1
 }
-
