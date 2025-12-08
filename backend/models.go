@@ -37,6 +37,7 @@ type Test struct {
 	Status   string `json:"status"`
 	Duration int64  `json:"duration_ms"`
 	Error    string `json:"error,omitempty"`
+	FilePath string `json:"file_path,omitempty"` // Path to test file (relative to repo root)
 }
 
 // IssueMetadata represents GitHub issue metadata stored in database
@@ -49,4 +50,22 @@ type IssueMetadata struct {
 	URL        string    `json:"url"`
 	UpdatedAt  time.Time `json:"updated_at"`
 	CreatedAt  time.Time `json:"created_at"`
+}
+
+// Author represents a git author with GitHub information
+type Author struct {
+	Name         string `json:"name"`          // Git author name
+	Email        string `json:"email"`         // Git author email
+	GitHubHandle string `json:"github_handle"` // GitHub username (if found)
+	GitHubURL    string `json:"github_url"`    // Link to GitHub profile
+}
+
+// FileHistory represents git history for a file
+type FileHistory struct {
+	FilePath      string    `json:"file_path"`
+	FirstSeen     time.Time `json:"first_seen"`      // First commit date
+	LastModified  time.Time `json:"last_modified"`   // Last commit date
+	CommitCount   int       `json:"commit_count"`    // Number of commits
+	Authors       []Author  `json:"authors"`         // List of authors
+	LastCommitSHA string    `json:"last_commit_sha"` // SHA of last commit
 }

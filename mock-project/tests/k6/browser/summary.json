@@ -1,11 +1,11 @@
 {
     "config": {
-        "duration": 6.320458,
+        "duration": 2.048058,
         "execution": "local",
         "script": "// mock-project/tests/k6/browser/frontend-e2e.js\n// k6 browser test for frontend webpage functionality\nimport { browser } from 'k6/browser';\nimport { expect } from 'https://jslib.k6.io/k6-testing/0.6.1/index.js';\nimport { Gauge } from 'k6/metrics';\n\n// Custom metrics to track test suite name, test name, test type, start/end times, and pass/fail status\nconst testSuiteName = new Gauge('testsuite_name_frontend_e2e');\nconst testName = new Gauge('testname_frontend_e2e_test');\nconst testType = new Gauge('testtype_browser');\nconst startTime = new Gauge('start_time');\nconst endTime = new Gauge('end_time');\nconst pass = new Gauge('pass');\nconst fail = new Gauge('fail');\n\n// Mock-project server URL - defaults to localhost:8082\n// Note: This is the mock-project server, not the test management backend server\nconst BASE_URL = __ENV.BACKEND_URL || 'http://localhost:8082';\n\nexport const options = {\n  scenarios: {\n    ui: {\n      executor: 'shared-iterations',\n      options: {\n        browser: {\n          type: 'chromium',\n        },\n      },\n    },\n  },\n};\n\nexport function setup() {\n  // Record test suite name, test name, test type, and start time\n  testSuiteName.add(true);\n  testName.add(true);\n  testType.add(true); // Metric name encodes test type: 'testtype_browser'\n  startTime.add(Date.now());\n}\n\nexport default async function () {\n  // Log Chrome version for capture by test runner\n  console.log('chrome version:', browser.version());\n\n  try {\n    const page = await browser.newPage();\n\n    // Load page\n    await page.goto(`${BASE_URL}/`);\n\n    // Verify page loads successfully\n    const heading = page.locator('h1#greeting');\n    await expect(heading).toBeVisible();\n\n    // Verify initial state using locators\n    const textbox = page.locator('input#textbox');\n    const submit = page.locator('button#submit');\n    const greeting = page.locator('#greeting');\n\n    // Verify initial greeting shows \"Hello World\"\n    await expect(greeting).toHaveText('Hello World');\n\n    // Verify submit button is disabled initially\n    await expect(submit).toBeDisabled();\n\n    // Enter text in textbox\n    await textbox.fill('TestUser');\n    \n    // Verify submit button becomes enabled when text is entered\n    await expect(submit).toBeEnabled();\n\n    // Click submit button\n    await submit.click();\n    \n    // Wait for async update (give time for fetch to complete)\n    await page.waitForTimeout(1000);\n    \n    // Verify greeting updates to \"Hello TestUser\"\n    await expect(greeting).toHaveText('Hello TestUser');\n\n    await page.close();\n\n    // Record pass status\n    pass.add(true);\n  } catch (error) {\n    // Record fail status on error\n    fail.add(true);\n  }\n}\n\nexport function teardown() {\n  // Record end time\n  endTime.add(Date.now());\n}\n\n"
     },
     "metadata": {
-        "generated_at": "2025-12-04T15:50:42.55463Z",
+        "generated_at": "2025-12-08T14:24:24.341985Z",
         "k6_version": "1.4.1"
     },
     "results": {
@@ -47,12 +47,12 @@
                 "name": "iteration_duration",
                 "type": "trend",
                 "values": {
-                    "avg": 1879.797375,
-                    "max": 1879.797375,
-                    "med": 1879.797375,
-                    "min": 1879.797375,
-                    "p90": 1879.797375,
-                    "p95": 1879.797375
+                    "avg": 1553.758,
+                    "max": 1553.758,
+                    "med": 1553.758,
+                    "min": 1553.758,
+                    "p90": 1553.758,
+                    "p95": 1553.758
                 }
             },
             {
@@ -72,16 +72,6 @@
                 }
             },
             {
-                "contains": "default",
-                "name": "browser_http_req_failed",
-                "type": "rate",
-                "values": {
-                    "matches": 0,
-                    "rate": 0,
-                    "total": 3
-                }
-            },
-            {
                 "contains": "data",
                 "name": "browser_data_sent",
                 "type": "counter",
@@ -94,12 +84,12 @@
                 "name": "browser_http_req_duration",
                 "type": "trend",
                 "values": {
-                    "avg": 15.451666666666666,
-                    "max": 30.351,
-                    "med": 9.088,
-                    "min": 6.916,
-                    "p90": 26.098399999999998,
-                    "p95": 28.224699999999995
+                    "avg": 5.248,
+                    "max": 7.09,
+                    "med": 6.594,
+                    "min": 2.06,
+                    "p90": 6.9908,
+                    "p95": 7.0404
                 }
             },
             {
@@ -108,6 +98,68 @@
                 "type": "counter",
                 "values": {
                     "count": 2471
+                }
+            },
+            {
+                "contains": "default",
+                "name": "browser_http_req_failed",
+                "type": "rate",
+                "values": {
+                    "matches": 0,
+                    "rate": 0,
+                    "total": 3
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_fid",
+                "type": "trend",
+                "values": {
+                    "avg": 0.30000000074505806,
+                    "max": 0.30000000074505806,
+                    "med": 0.30000000074505806,
+                    "min": 0.30000000074505806,
+                    "p90": 0.30000000074505806,
+                    "p95": 0.30000000074505806
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_ttfb",
+                "type": "trend",
+                "values": {
+                    "avg": 6.399999998509884,
+                    "max": 6.399999998509884,
+                    "med": 6.399999998509884,
+                    "min": 6.399999998509884,
+                    "p90": 6.399999998509884,
+                    "p95": 6.399999998509884
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_fcp",
+                "type": "trend",
+                "values": {
+                    "avg": 40,
+                    "max": 40,
+                    "med": 40,
+                    "min": 40,
+                    "p90": 40,
+                    "p95": 40
+                }
+            },
+            {
+                "contains": "time",
+                "name": "browser_web_vital_inp",
+                "type": "trend",
+                "values": {
+                    "avg": 16,
+                    "max": 16,
+                    "med": 16,
+                    "min": 16,
+                    "p90": 16,
+                    "p95": 16
                 }
             },
             {
@@ -125,67 +177,25 @@
             },
             {
                 "contains": "time",
-                "name": "browser_web_vital_fcp",
-                "type": "trend",
-                "values": {
-                    "avg": 56,
-                    "max": 56,
-                    "med": 56,
-                    "min": 56,
-                    "p90": 56,
-                    "p95": 56
-                }
-            },
-            {
-                "contains": "time",
                 "name": "browser_web_vital_lcp",
                 "type": "trend",
                 "values": {
-                    "avg": 56,
-                    "max": 56,
-                    "med": 56,
-                    "min": 56,
-                    "p90": 56,
-                    "p95": 56
+                    "avg": 40,
+                    "max": 40,
+                    "med": 40,
+                    "min": 40,
+                    "p90": 40,
+                    "p95": 40
                 }
             },
             {
-                "contains": "time",
-                "name": "browser_web_vital_ttfb",
-                "type": "trend",
+                "contains": "default",
+                "name": "end_time",
+                "type": "gauge",
                 "values": {
-                    "avg": 8.900000005960464,
-                    "max": 8.900000005960464,
-                    "med": 8.900000005960464,
-                    "min": 8.900000005960464,
-                    "p90": 8.900000005960464,
-                    "p95": 8.900000005960464
-                }
-            },
-            {
-                "contains": "time",
-                "name": "browser_web_vital_fid",
-                "type": "trend",
-                "values": {
-                    "avg": 0.5999999940395355,
-                    "max": 0.5999999940395355,
-                    "med": 0.5999999940395355,
-                    "min": 0.5999999940395355,
-                    "p90": 0.5999999940395355,
-                    "p95": 0.5999999940395355
-                }
-            },
-            {
-                "contains": "time",
-                "name": "browser_web_vital_inp",
-                "type": "trend",
-                "values": {
-                    "avg": 48,
-                    "max": 48,
-                    "med": 48,
-                    "min": 48,
-                    "p90": 48,
-                    "p95": 48
+                    "max": 1765203864341,
+                    "min": 1765203864341,
+                    "value": 1765203864341
                 }
             },
             {
@@ -233,19 +243,9 @@
                 "name": "start_time",
                 "type": "gauge",
                 "values": {
-                    "max": 1764863436234,
-                    "min": 1764863436234,
-                    "value": 1764863436234
-                }
-            },
-            {
-                "contains": "default",
-                "name": "end_time",
-                "type": "gauge",
-                "values": {
-                    "max": 1764863442554,
-                    "min": 1764863442554,
-                    "value": 1764863442554
+                    "max": 1765203862293,
+                    "min": 1765203862293,
+                    "value": 1765203862293
                 }
             }
         ]
