@@ -197,16 +197,23 @@ func (s *Server) extractAndStoreAuthorHistory(run *NormalizedTestRun) {
 			continue
 		}
 
-		// Get authors - use normalized path from history if available, otherwise use original path
-		// (GetFileAuthors will normalize internally, but using the already-normalized path is more efficient)
-		authorsPath := filePath
-		if history != nil && history.FilePath != "" {
-			authorsPath = history.FilePath
-		}
-		authors, err := s.gitHistoryService.GetFileAuthors(authorsPath)
-		if err != nil {
-			log.Printf("Warning: Failed to get authors for file %s: %v", filePath, err)
-			continue
+		// Use authors from history if available (GetFileHistory already extracted them)
+		// Otherwise, get authors separately
+		var authors []Author
+		if history != nil && len(history.Authors) > 0 {
+			authors = history.Authors
+		} else {
+			// Get authors separately if not in history
+			authorsPath := filePath
+			if history != nil && history.FilePath != "" {
+				authorsPath = history.FilePath
+			}
+			var err error
+			authors, err = s.gitHistoryService.GetFileAuthors(authorsPath)
+			if err != nil {
+				log.Printf("Warning: Failed to get authors for file %s (using path %s): %v", filePath, authorsPath, err)
+				continue
+			}
 		}
 
 		// Save file history

@@ -208,12 +208,33 @@ func extractTestSuiteFromK6Script(scriptPath string) string {
 	return strings.TrimSuffix(base, filepath.Ext(base))
 }
 
-// extractFilePathFromK6Script extracts file path from k6 script path
-// Normalizes the script path to be relative to repo root
-func extractFilePathFromK6Script(scriptPath string) string {
-	if scriptPath == "" {
+// extractFilePathFromK6Script extracts file path from k6 script content
+// k6 stores the entire script content in config.script, with the file path in the first comment line
+// Format: "// <path>\n// ... rest of script"
+func extractFilePathFromK6Script(scriptContent string) string {
+	if scriptContent == "" {
 		return ""
 	}
-	// Normalize the script path
-	return normalizeFilePath(scriptPath)
+
+	// Trim any whitespace/newlines
+	scriptContent = strings.TrimSpace(scriptContent)
+
+	// Extract path from first comment line: "// mock-project/tests/k6/load/backend-load.js"
+	lines := strings.SplitN(scriptContent, "\n", 2)
+	if len(lines) > 0 {
+		firstLine := strings.TrimSpace(lines[0])
+		// Check if it's a comment line starting with "//"
+		if strings.HasPrefix(firstLine, "//") {
+			// Extract the path part (remove "// " prefix)
+			path := strings.TrimPrefix(firstLine, "//")
+			path = strings.TrimSpace(path)
+			if path != "" {
+				// Normalize the script path
+				return normalizeFilePath(path)
+			}
+		}
+	}
+
+	// Fallback: if no comment found, return empty (shouldn't happen for k6 tests)
+	return ""
 }
